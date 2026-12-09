@@ -5,17 +5,17 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Los 8 Escalones - Estudio Interactivo</title>
     <script src="https://cdn.tailwindcss.com"></script>
-    <script src="js/script.js" defer></script>
     <link rel="stylesheet" href="styles.css">
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700;800;900&family=Orbitron:wght@600;800;900&display=swap" rel="stylesheet">
+    <script src="js/script.js" defer></script>
 </head>
 <body class="antialiased selection:bg-cyan-400 selection:text-slate-950">
 
     <!-- Canvas de Confeti para el Ganador -->
     <canvas id="confetti-canvas" class="fixed inset-0 pointer-events-none z-50 hidden"></canvas>
 
-    <!-- Notificación Toast Flotante (Reemplazo seguro de alert) -->
+    <!-- Notificación Toast Flotante -->
     <div id="toast-container" class="fixed top-4 right-4 z-50 flex flex-col gap-2 max-w-sm pointer-events-none"></div>
 
     <!-- Barra Superior del Estudio -->
@@ -29,29 +29,25 @@
                     <h1 class="font-display font-black text-lg sm:text-2xl tracking-wider bg-gradient-to-r from-cyan-300 via-white to-amber-300 bg-clip-text text-transparent">
                         LOS 8 ESCALONES
                     </h1>
-                    <p class="text-[11px] text-cyan-300/80 uppercase tracking-widest hidden sm:block">Edición Estudio Interactivo</p>
+                    <p class="text-[11px] text-cyan-300/80 uppercase tracking-widest hidden sm:block">Edición Clases · Estudio Interactivo</p>
                 </div>
             </div>
 
             <div class="flex items-center gap-2 sm:gap-3">
-                <!-- Indicador de Estado de Ronda -->
                 <div id="header-status-badge" class="hidden px-3 py-1.5 rounded-full bg-indigo-950/90 border border-cyan-400/40 text-xs sm:text-sm font-bold text-cyan-200 flex items-center gap-2">
                     <span class="w-2 h-2 rounded-full bg-cyan-400 animate-ping"></span>
                     <span id="header-status-text">Escalón 8</span>
                 </div>
 
-                <!-- Botón Sonido -->
                 <button id="btn-sound" onclick="toggleSound()" class="p-2.5 rounded-xl bg-slate-900 hover:bg-slate-800 border border-slate-700 text-cyan-300 transition active:scale-95" title="Activar / Silenciar Efectos de Sonido">
                     <i id="sound-icon" class="fa-solid fa-volume-high"></i>
                 </button>
 
-                <!-- Botón Banco de Preguntas -->
                 <button onclick="openQuestionModal()" class="px-3 py-2 rounded-xl bg-purple-950/80 hover:bg-purple-900 border border-purple-500/50 text-purple-200 text-xs sm:text-sm font-semibold flex items-center gap-2 transition active:scale-95">
                     <i class="fa-solid fa-database"></i>
                     <span class="hidden md:inline">Preguntas</span>
                 </button>
 
-                <!-- Botón Reiniciar Partida -->
                 <button id="btn-reset-game" onclick="confirmResetModal()" class="hidden px-3 py-2 rounded-xl bg-rose-950/80 hover:bg-rose-900 border border-rose-500/50 text-rose-200 text-xs sm:text-sm font-semibold flex items-center gap-2 transition active:scale-95">
                     <i class="fa-solid fa-rotate-left"></i>
                     <span class="hidden sm:inline">Nueva Partida</span>
@@ -75,42 +71,27 @@
                     Configurá tu edición de <span class="text-cyan-400">Los 8 Escalones</span>
                 </h2>
                 <p class="text-slate-300 text-sm sm:text-base">
-                    Agregá entre 2 y 9 participantes. En cada escalón responderán preguntas por categoría; los mejores suben y el que queda abajo abandona la escalera hasta llegar a la Gran Final.
+                    Compiten las 3 clases (<strong class="text-cyan-300">Karis</strong>, <strong class="text-amber-300">Filadelfia</strong> y <strong class="text-purple-300">El Remanente</strong>). En cada escalón podés indicar quién defiende el turno o ir rotando representantes libremente.
                 </p>
             </div>
 
             <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
-                <!-- Columna Izquierda: Participantes -->
+                <!-- Columna Izquierda: 3 Clases y Defensores -->
                 <div class="lg:col-span-7 bg-slate-900/80 backdrop-blur-md rounded-2xl p-5 sm:p-6 studio-glow-blue space-y-5">
                     <div class="flex flex-wrap items-center justify-between gap-2 border-b border-slate-800 pb-4">
                         <div>
                             <h3 class="text-lg font-bold text-cyan-300 flex items-center gap-2">
-                                <i class="fa-solid fa-users"></i> Participantes (<span id="player-count-label">9</span>/9)
+                                <i class="fa-solid fa-people-group"></i> Clases Participantes (<span id="player-count-label">3</span>)
                             </h3>
-                            <p class="text-xs text-slate-400">Mínimo 2 jugadores, máximo 9 jugadores.</p>
+                            <p class="text-xs text-slate-400">Defensor inicial opcional: podés dejarlo vacío y completarlo o cambiarlo al pasar de escalón.</p>
                         </div>
-                        <div class="flex gap-2">
-                            <button onclick="loadPresetPlayers(9)" class="px-3 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-xs font-semibold text-cyan-200 border border-slate-600 transition">
-                                9 Jugadores (TV)
-                            </button>
-                            <button onclick="loadPresetPlayers(5)" class="px-3 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-xs font-semibold text-amber-200 border border-slate-600 transition">
-                                5 Jugadores (Rápido)
-                            </button>
-                        </div>
-                    </div>
-
-                    <!-- Formulario agregar jugador -->
-                    <div class="flex gap-2">
-                        <input type="text" id="new-player-input" maxlength="20" placeholder="Nombre del participante..."
-                            onkeydown="if(event.key==='Enter') addPlayer()"
-                            class="flex-1 bg-slate-950/90 border border-slate-700 focus:border-cyan-400 rounded-xl px-4 py-2.5 text-white placeholder-slate-500 outline-none transition">
-                        <button onclick="addPlayer()" class="px-5 py-2.5 rounded-xl bg-gradient-to-r from-cyan-500 to-blue-600 hover:from-cyan-400 hover:to-blue-500 text-slate-950 font-extrabold shadow-lg shadow-cyan-500/25 transition active:scale-95 flex items-center gap-2">
-                            <i class="fa-solid fa-plus"></i> Agregar
+                        <button onclick="clearAllDefenders()" class="px-3 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-xs font-semibold text-slate-200 border border-slate-600 transition">
+                            Limpiar Defensores
                         </button>
                     </div>
 
-                    <!-- Lista de fichas de jugadores -->
-                    <div id="setup-players-list" class="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-3 max-h-[340px] overflow-y-auto pr-1">
+                    <!-- Tarjetas de las 3 clases -->
+                    <div id="setup-players-list" class="space-y-3">
                         <!-- Renderizado dinámicamente -->
                     </div>
                 </div>
@@ -122,16 +103,16 @@
                             <i class="fa-solid fa-sliders"></i> Reglas del Juego
                         </h3>
 
-                        <!-- Preguntas por jugador en cada escalón -->
+                        <!-- Preguntas por clase en cada escalón -->
                         <div class="space-y-2">
                             <label class="text-sm font-semibold text-slate-200 flex justify-between">
-                                <span>Preguntas por jugador en cada escalón:</span>
+                                <span>Preguntas por clase en cada escalón:</span>
                                 <span id="cfg-q-per-step-val" class="text-cyan-400 font-bold">2 preguntas</span>
                             </label>
                             <select id="cfg-q-per-step" onchange="updateConfigPreview()" class="w-full bg-slate-950 border border-slate-700 rounded-xl px-3 py-2.5 text-white outline-none focus:border-purple-400">
-                                <option value="1">1 pregunta por jugador (Modo Express)</option>
-                                <option value="2" selected>2 preguntas por jugador (Clásico TV)</option>
-                                <option value="3">3 preguntas por jugador (Extendido)</option>
+                                <option value="1">1 pregunta por clase (Modo Express)</option>
+                                <option value="2" selected>2 preguntas por clase (Clásico TV)</option>
+                                <option value="3">3 preguntas por clase (Extendido)</option>
                             </select>
                         </div>
 
@@ -162,7 +143,7 @@
                         <div class="p-3.5 rounded-xl bg-slate-950/90 border border-slate-800 flex items-center justify-between">
                             <div>
                                 <p class="text-xs text-slate-400">Banco activo cargado:</p>
-                                <p id="setup-bank-summary" class="text-sm font-bold text-emerald-400">64 Múltiple Opción + 18 Aproximación</p>
+                                <p id="setup-bank-summary" class="text-sm font-bold text-emerald-400">56 Múltiple Opción + 14 Aproximación</p>
                             </div>
                             <button onclick="openQuestionModal()" class="px-3 py-1.5 rounded-lg bg-purple-600/30 hover:bg-purple-600/50 border border-purple-400/40 text-xs font-semibold text-purple-200 transition">
                                 Editar / Cargar
@@ -178,27 +159,23 @@
         </section>
 
         <!-- =========================================================
-             PANTALLA 2: ESCENARIO DE JUEGO (ESCALONES 8 AL 2 Y FINAL)
+             PANTALLA 2: ESCENARIO DE JUEGO
              ========================================================= -->
         <section id="screen-game" class="hidden grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
 
-            <!-- COLUMNA IZQUIERDA: LA ESCALERA DE 8 ESCALONES (4 cols) -->
+            <!-- COLUMNA IZQUIERDA: LA ESCALERA DE 8 ESCALONES -->
             <aside class="lg:col-span-4 bg-slate-900/85 backdrop-blur-md rounded-2xl p-4 studio-glow-blue order-2 lg:order-1">
                 <div class="flex items-center justify-between mb-3 pb-2 border-b border-slate-800">
                     <h3 class="font-display font-bold text-sm uppercase tracking-wider text-cyan-300 flex items-center gap-2">
                         <i class="fa-solid fa-layer-group"></i> Escalera del Estudio
                     </h3>
                     <span id="alive-players-badge" class="text-xs px-2.5 py-0.5 rounded-full bg-cyan-500/20 text-cyan-300 font-bold">
-                        9 en juego
+                        3 clases en juego
                     </span>
                 </div>
 
-                <!-- Contenedor visual de los 8 escalones (del 1 arriba al 8 abajo) -->
-                <div id="staircase-visual" class="space-y-2">
-                    <!-- Generado por JS -->
-                </div>
+                <div id="staircase-visual" class="space-y-2"></div>
 
-                <!-- Eliminados -->
                 <div id="eliminated-box" class="mt-4 pt-3 border-t border-slate-800 hidden">
                     <p class="text-[11px] uppercase tracking-wider text-slate-400 font-bold mb-2">
                         <i class="fa-solid fa-door-open text-rose-400 mr-1"></i> Quedaron en el camino:
@@ -207,35 +184,35 @@
                 </div>
             </aside>
 
-            <!-- COLUMNA DERECHA: ÁREA DE PREGUNTAS, DESEMPATE Y FINAL (8 cols) -->
+            <!-- COLUMNA DERECHA: ÁREA DE PREGUNTAS, DESEMPATE Y FINAL -->
             <div class="lg:col-span-8 space-y-5 order-1 lg:order-2">
 
-                <!-- SUB-VISTA A: RONDA NORMAL DE ESCALÓN (8 al 2) -->
+                <!-- SUB-VISTA A: RONDA NORMAL DE ESCALÓN -->
                 <div id="view-step-round" class="bg-slate-900/90 backdrop-blur-md rounded-2xl p-5 sm:p-7 studio-glow-purple space-y-5">
-                    <!-- Encabezado del Escalón -->
                     <div class="flex flex-wrap items-center justify-between gap-3 border-b border-slate-800 pb-4">
                         <div>
                             <div class="flex items-center gap-2">
                                 <span id="round-step-badge" class="px-3 py-1 rounded-lg bg-cyan-500/20 border border-cyan-400/50 text-cyan-300 font-display font-bold text-xs uppercase">
-                                    Escalón 8
+                                    Escalón 2
                                 </span>
                                 <span id="round-category-badge" class="px-3 py-1 rounded-lg bg-purple-500/20 border border-purple-400/50 text-purple-200 text-xs font-bold uppercase tracking-wider">
                                     Categoría: Cultura General
                                 </span>
                             </div>
                             <h2 id="round-instruction" class="text-sm text-slate-400 mt-1.5">
-                                Suben los mejores <strong class="text-white">8</strong> participantes al siguiente escalón.
+                                Participan <strong class="text-cyan-300">3</strong> clases.
                             </h2>
                         </div>
 
                         <!-- Turno Actual -->
                         <div class="flex items-center gap-3 bg-slate-950/90 px-4 py-2.5 rounded-xl border border-amber-400/40">
                             <div id="current-player-avatar" class="w-10 h-10 rounded-full flex items-center justify-center font-black text-slate-950 text-base shadow-md">
-                                A
+                                K
                             </div>
                             <div>
-                                <p class="text-[11px] uppercase tracking-wider text-amber-300/80 font-bold">Responde ahora</p>
-                                <p id="current-player-name" class="text-base sm:text-lg font-extrabold text-white leading-tight">Jugador</p>
+                                <p class="text-[11px] uppercase tracking-wider text-amber-300/80 font-bold">Responde por</p>
+                                <p id="current-player-name" class="text-base sm:text-lg font-extrabold text-white leading-tight">Karis</p>
+                                <p id="current-defender-label" class="text-xs text-cyan-300 font-semibold">Defiende: Rotación libre</p>
                             </div>
                         </div>
                     </div>
@@ -254,7 +231,7 @@
                     <!-- Tarjeta de Pregunta -->
                     <div class="bg-gradient-to-b from-indigo-950/70 to-slate-950/90 rounded-2xl p-5 sm:p-6 border border-indigo-500/30 shadow-inner">
                         <div class="flex items-center justify-between text-xs text-indigo-300 mb-2">
-                            <span id="question-counter-label">Pregunta 1 de 18 del escalón</span>
+                            <span id="question-counter-label">Pregunta 1 del escalón</span>
                             <button onclick="skipQuestion()" class="text-slate-400 hover:text-amber-300 transition flex items-center gap-1" title="Cambiar por otra pregunta">
                                 <i class="fa-solid fa-shuffle"></i> Cambiar pregunta
                             </button>
@@ -264,12 +241,10 @@
                         </p>
                     </div>
 
-                    <!-- Opciones Múltiples (Modo Interactivo) -->
-                    <div id="options-grid" class="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                        <!-- Generado por JS -->
-                    </div>
+                    <!-- Opciones Múltiples -->
+                    <div id="options-grid" class="grid grid-cols-1 sm:grid-cols-2 gap-3"></div>
 
-                    <!-- Controles de Presentador Oral (Modo Host o Revelar) -->
+                    <!-- Controles de Presentador Oral -->
                     <div id="host-controls-bar" class="pt-2 flex flex-wrap items-center justify-between gap-3 border-t border-slate-800/80">
                         <div class="flex flex-wrap gap-2">
                             <button id="btn-reveal-answer" onclick="revealCurrentAnswer()" class="px-4 py-2.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-amber-300 border border-amber-500/40 text-sm font-bold transition flex items-center gap-2">
@@ -288,14 +263,12 @@
                         </button>
                     </div>
 
-                    <!-- Marcador Parcial del Escalón Actual -->
-                    <div class="bg-slate-950/70 rounded-xl p-3.5 border border-slate-800">
-                        <p class="text-xs font-bold uppercase tracking-wider text-slate-400 mb-2.5">
-                            Puntaje en este escalón:
+                    <!-- Marcador Parcial del Escalón Actual (con edición rápida de defensor) -->
+                    <div class="bg-slate-950/70 rounded-xl p-3.5 border border-slate-800 space-y-2.5">
+                        <p class="text-xs font-bold uppercase tracking-wider text-slate-400">
+                            Puntaje y representante en este escalón (podés actualizar quién rota):
                         </p>
-                        <div id="step-scoreboard" class="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-2">
-                            <!-- Generado por JS -->
-                        </div>
+                        <div id="step-scoreboard" class="grid grid-cols-1 sm:grid-cols-3 gap-2.5"></div>
                     </div>
                 </div>
 
@@ -306,61 +279,49 @@
                             <i class="fa-solid fa-scale-balanced"></i> ¡Empate en el Escalón! - Pregunta de Aproximación
                         </span>
                         <h3 class="text-xl sm:text-2xl font-extrabold text-white">
-                            Quien más se acerque al número exacto <span class="text-amber-300">sube de escalón</span>
+                            Quien más se acerque al número exacto <span class="text-amber-300">define el escalón</span>
                         </h3>
-                        <p id="tiebreaker-spots-info" class="text-sm text-slate-300">
-                            Hay 1 lugar disponible entre los participantes empatados.
-                        </p>
+                        <p id="tiebreaker-spots-info" class="text-sm text-slate-300"></p>
                     </div>
 
-                    <!-- Pregunta de Aproximación -->
                     <div class="bg-gradient-to-r from-amber-950/60 via-slate-950 to-amber-950/60 p-6 rounded-2xl border border-amber-500/40 text-center space-y-3">
-                        <p id="approx-question-text" class="text-lg sm:text-2xl font-bold text-white">
-                            ¿En qué año llegó el hombre a la Luna?
-                        </p>
+                        <p id="approx-question-text" class="text-lg sm:text-2xl font-bold text-white"></p>
                         <div id="approx-exact-reveal" class="hidden pt-2">
                             <span class="text-xs uppercase tracking-widest text-amber-300 block">Respuesta Exacta</span>
-                            <span id="approx-exact-value" class="font-display font-black text-3xl sm:text-4xl text-emerald-400">1969</span>
+                            <span id="approx-exact-value" class="font-display font-black text-3xl sm:text-4xl text-emerald-400"></span>
                             <p id="approx-exact-unit" class="text-xs text-slate-400 mt-1"></p>
                         </div>
                     </div>
 
-                    <!-- Inputs numéricos para cada jugador empatado -->
-                    <div id="approx-players-inputs" class="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                        <!-- Generado por JS -->
-                    </div>
+                    <div id="approx-players-inputs" class="grid grid-cols-1 sm:grid-cols-2 gap-4"></div>
 
                     <div class="flex flex-wrap justify-center gap-3 pt-2">
                         <button id="btn-resolve-approx" onclick="resolveTiebreaker()" class="px-6 py-3.5 rounded-xl bg-gradient-to-r from-amber-400 to-yellow-500 hover:from-amber-300 hover:to-yellow-400 text-slate-950 font-display font-black text-sm sm:text-base shadow-lg shadow-amber-500/30 transition active:scale-95">
-                            <i class="fa-solid fa-calculator mr-2"></i> Revelar Número y Definir Ascenso
+                            <i class="fa-solid fa-calculator mr-2"></i> Revelar Número y Definir
                         </button>
                         <button id="btn-continue-after-approx" onclick="finishStepTransition()" class="hidden px-6 py-3.5 rounded-xl bg-gradient-to-r from-cyan-400 to-blue-500 text-slate-950 font-extrabold text-sm sm:text-base shadow-lg transition">
-                            Subir al Siguiente Escalón <i class="fa-solid fa-arrow-up ml-2"></i>
+                            Continuar <i class="fa-solid fa-arrow-up ml-2"></i>
                         </button>
                     </div>
                 </div>
 
-                <!-- SUB-VISTA C: TRANSICIÓN ENTRE ESCALONES -->
+                <!-- SUB-VISTA C: TRANSICIÓN ENTRE ESCALONES (CON RENOVACIÓN DE DEFENSORES) -->
                 <div id="view-step-summary" class="hidden bg-slate-900/95 backdrop-blur-md rounded-2xl p-6 sm:p-8 studio-glow-blue text-center space-y-6">
                     <div class="space-y-2">
                         <span class="px-3 py-1 rounded-full bg-cyan-500/20 text-cyan-300 font-display text-xs font-bold uppercase tracking-widest">
                             Resultado del Escalón
                         </span>
-                        <h3 id="summary-title" class="text-2xl sm:text-3xl font-black text-white">
-                            ¡Suben al Escalón 7!
-                        </h3>
+                        <h3 id="summary-title" class="text-2xl sm:text-3xl font-black text-white"></h3>
                     </div>
 
                     <div class="grid grid-cols-1 md:grid-cols-2 gap-4 text-left">
-                        <!-- Clasificados -->
                         <div class="bg-emerald-950/30 border border-emerald-500/40 rounded-2xl p-4 space-y-3">
                             <h4 class="font-bold text-emerald-400 text-sm uppercase tracking-wider flex items-center gap-2">
-                                <i class="fa-solid fa-arrow-trend-up"></i> Suben de Escalón
+                                <i class="fa-solid fa-arrow-trend-up"></i> Pasan al Siguiente Nivel
                             </h4>
                             <div id="summary-promoted-list" class="space-y-2"></div>
                         </div>
 
-                        <!-- Eliminado -->
                         <div class="bg-rose-950/30 border border-rose-500/40 rounded-2xl p-4 space-y-3">
                             <h4 class="font-bold text-rose-400 text-sm uppercase tracking-wider flex items-center gap-2">
                                 <i class="fa-solid fa-user-xmark"></i> Queda en este Escalón
@@ -369,12 +330,20 @@
                         </div>
                     </div>
 
+                    <!-- Renovación de representantes para el próximo tramo -->
+                    <div id="next-defenders-box" class="bg-slate-950/85 border border-cyan-500/30 rounded-2xl p-4 text-left space-y-3">
+                        <h4 class="text-xs font-bold uppercase tracking-wider text-cyan-300 flex items-center gap-2">
+                            <i class="fa-solid fa-rotate"></i> Renovar Defensores para la Siguiente Ronda (opcional)
+                        </h4>
+                        <div id="next-defenders-inputs" class="grid grid-cols-1 sm:grid-cols-2 gap-3"></div>
+                    </div>
+
                     <button onclick="proceedToNextStep()" class="px-8 py-4 rounded-2xl bg-gradient-to-r from-cyan-400 via-blue-500 to-purple-500 hover:brightness-110 text-white font-display font-black text-base sm:text-lg shadow-xl shadow-cyan-500/25 transition transform hover:-translate-y-0.5">
-                        Continuar al Siguiente Escalón <i class="fa-solid fa-angles-up ml-2"></i>
+                        Continuar <i class="fa-solid fa-angles-up ml-2"></i>
                     </button>
                 </div>
 
-                <!-- SUB-VISTA D: LA GRAN FINAL (ESCALÓN 1 - TABLERO DE LUCES) -->
+                <!-- SUB-VISTA D: LA GRAN FINAL (ESCALÓN 1) -->
                 <div id="view-final-duel" class="hidden bg-slate-900/95 backdrop-blur-md rounded-2xl p-5 sm:p-7 studio-glow-gold space-y-6">
                     <div class="text-center space-y-1">
                         <span class="inline-block px-4 py-1 rounded-full bg-amber-400/20 border border-amber-400 text-amber-300 font-display font-black text-xs uppercase tracking-widest animate-studio-pulse">
@@ -382,50 +351,48 @@
                         </span>
                         <h2 class="text-xl sm:text-3xl font-black text-white">Duelo de Luces Verdes y Rojas</h2>
                         <p id="final-subtitle" class="text-xs sm:text-sm text-slate-300">
-                            5 preguntas alternadas para cada finalista. Quien sume más luces verdes gana Los 8 Escalones.
+                            5 preguntas alternadas para cada clase finalista. Quien sume más luces verdes gana Los 8 Escalones.
                         </p>
                     </div>
 
-                    <!-- Tablero de Luces de los 2 Finalistas -->
                     <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
                         <!-- Finalista 1 -->
-                        <div id="finalist-card-0" class="bg-slate-950/90 rounded-2xl p-4 border-2 border-slate-800 transition-all">
-                            <div class="flex items-center justify-between mb-3">
+                        <div id="finalist-card-0" class="bg-slate-950/90 rounded-2xl p-4 border-2 border-slate-800 transition-all space-y-3">
+                            <div class="flex items-center justify-between">
                                 <div class="flex items-center gap-2.5">
-                                    <div id="finalist-avatar-0" class="w-9 h-9 rounded-full flex items-center justify-center font-black text-slate-950">1</div>
+                                    <div id="finalist-avatar-0" class="w-9 h-9 rounded-full flex items-center justify-center font-black text-slate-950">K</div>
                                     <div>
                                         <p id="finalist-name-0" class="font-extrabold text-white text-base">Finalista 1</p>
-                                        <p class="text-[11px] text-slate-400">Finalista A</p>
+                                        <p id="finalist-defender-0" class="text-[11px] text-cyan-300">Defiende: Rotación libre</p>
                                     </div>
                                 </div>
                                 <span id="finalist-score-0" class="font-display font-black text-2xl text-emerald-400">0</span>
                             </div>
-                            <!-- 5 Luces -->
-                            <div id="finalist-lights-0" class="flex justify-between gap-2 pt-1">
-                                <!-- Generado por JS -->
-                            </div>
+                            <input type="text" id="finalist-def-input-0" placeholder="Cambiar representante en la final..."
+                                oninput="updateFinalistDefender(0, this.value)"
+                                class="w-full bg-slate-900 border border-slate-800 focus:border-cyan-400 rounded-lg px-2.5 py-1.5 text-xs text-white outline-none">
+                            <div id="finalist-lights-0" class="flex justify-between gap-2 pt-1"></div>
                         </div>
 
                         <!-- Finalista 2 -->
-                        <div id="finalist-card-1" class="bg-slate-950/90 rounded-2xl p-4 border-2 border-slate-800 transition-all">
-                            <div class="flex items-center justify-between mb-3">
+                        <div id="finalist-card-1" class="bg-slate-950/90 rounded-2xl p-4 border-2 border-slate-800 transition-all space-y-3">
+                            <div class="flex items-center justify-between">
                                 <div class="flex items-center gap-2.5">
-                                    <div id="finalist-avatar-1" class="w-9 h-9 rounded-full flex items-center justify-center font-black text-slate-950">2</div>
+                                    <div id="finalist-avatar-1" class="w-9 h-9 rounded-full flex items-center justify-center font-black text-slate-950">F</div>
                                     <div>
                                         <p id="finalist-name-1" class="font-extrabold text-white text-base">Finalista 2</p>
-                                        <p class="text-[11px] text-slate-400">Finalista B</p>
+                                        <p id="finalist-defender-1" class="text-[11px] text-cyan-300">Defiende: Rotación libre</p>
                                     </div>
                                 </div>
                                 <span id="finalist-score-1" class="font-display font-black text-2xl text-emerald-400">0</span>
                             </div>
-                            <!-- 5 Luces -->
-                            <div id="finalist-lights-1" class="flex justify-between gap-2 pt-1">
-                                <!-- Generado por JS -->
-                            </div>
+                            <input type="text" id="finalist-def-input-1" placeholder="Cambiar representante en la final..."
+                                oninput="updateFinalistDefender(1, this.value)"
+                                class="w-full bg-slate-900 border border-slate-800 focus:border-cyan-400 rounded-lg px-2.5 py-1.5 text-xs text-white outline-none">
+                            <div id="finalist-lights-1" class="flex justify-between gap-2 pt-1"></div>
                         </div>
                     </div>
 
-                    <!-- Pregunta de la Final -->
                     <div class="bg-gradient-to-b from-amber-950/40 to-slate-950 rounded-2xl p-5 border border-amber-500/30 space-y-4">
                         <div class="flex flex-wrap items-center justify-between gap-2">
                             <span id="final-turn-banner" class="px-3 py-1 rounded-lg bg-amber-400 text-slate-950 font-extrabold text-xs uppercase">
@@ -436,7 +403,6 @@
                             </span>
                         </div>
 
-                        <!-- Temporizador Final -->
                         <div id="final-timer-wrapper" class="space-y-1">
                             <div class="flex justify-between text-xs font-bold">
                                 <span class="text-slate-400">Tiempo</span>
@@ -447,15 +413,10 @@
                             </div>
                         </div>
 
-                        <p id="final-question-text" class="text-lg sm:text-2xl font-bold text-white">
-                            Pregunta de la Gran Final...
-                        </p>
+                        <p id="final-question-text" class="text-lg sm:text-2xl font-bold text-white"></p>
 
-                        <div id="final-options-grid" class="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                            <!-- Opciones -->
-                        </div>
+                        <div id="final-options-grid" class="grid grid-cols-1 sm:grid-cols-2 gap-3"></div>
 
-                        <!-- Controles Final -->
                         <div class="pt-2 flex flex-wrap items-center justify-between gap-2 border-t border-slate-800">
                             <div class="flex flex-wrap gap-2">
                                 <button id="btn-final-reveal" onclick="revealFinalAnswer()" class="px-3.5 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-amber-300 border border-amber-500/40 text-xs sm:text-sm font-bold">
@@ -492,14 +453,13 @@
                         ¡Subió todos los escalones!
                     </p>
                     <h2 id="winner-name-display" class="text-4xl sm:text-6xl font-black bg-gradient-to-r from-amber-200 via-yellow-400 to-amber-200 bg-clip-text text-transparent">
-                        NOMBRE DEL GANADOR
+                        CLASE GANADORA
                     </h2>
                     <p class="text-slate-300 text-base sm:text-lg max-w-lg mx-auto pt-2">
-                        ¡Felicitaciones! Se consagra como el gran ganador o ganadora de <strong class="text-cyan-300">Los 8 Escalones</strong>.
+                        ¡Felicitaciones! Se consagra como la clase ganadora de <strong class="text-cyan-300">Los 8 Escalones</strong>.
                     </p>
                 </div>
 
-                <!-- Podio Resumen -->
                 <div class="bg-slate-950/80 rounded-2xl p-4 border border-slate-800 max-w-md mx-auto">
                     <p class="text-xs uppercase tracking-wider text-slate-400 mb-2">Subcampeón / Finalista</p>
                     <p id="runner-up-display" class="text-lg font-bold text-cyan-300">Subcampeón</p>
@@ -507,7 +467,7 @@
 
                 <div class="pt-4 flex flex-wrap justify-center gap-4">
                     <button onclick="replayWithSamePlayers()" class="px-6 py-3.5 rounded-2xl bg-gradient-to-r from-cyan-400 to-blue-600 hover:brightness-110 text-slate-950 font-extrabold text-sm sm:text-base shadow-lg transition">
-                        <i class="fa-solid fa-rotate-right mr-2"></i> Jugar Revancha (Mismos Jugadores)
+                        <i class="fa-solid fa-rotate-right mr-2"></i> Jugar Revancha (Mismas Clases)
                     </button>
                     <button onclick="resetToSetup()" class="px-6 py-3.5 rounded-2xl bg-slate-800 hover:bg-slate-700 text-white border border-slate-600 font-bold text-sm sm:text-base transition">
                         <i class="fa-solid fa-users-gear mr-2"></i> Configurar Nueva Partida
@@ -532,7 +492,6 @@
                 </button>
             </div>
 
-            <!-- Tabs del Modal -->
             <div class="flex border-b border-slate-800 bg-slate-950/40 px-4 pt-2 gap-2">
                 <button onclick="switchModalTab('add-mc')" id="tab-add-mc" class="px-4 py-2 rounded-t-xl text-xs sm:text-sm font-bold bg-purple-600 text-white">
                     + Múltiple Opción
@@ -546,7 +505,6 @@
             </div>
 
             <div class="p-5 overflow-y-auto space-y-5 flex-1">
-                <!-- TAB 1: Agregar Múltiple Opción -->
                 <div id="modal-panel-add-mc" class="space-y-4">
                     <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
                         <div>
@@ -575,7 +533,7 @@
 
                     <div>
                         <label class="block text-xs font-bold text-slate-400 mb-1">Enunciado de la pregunta</label>
-                        <input type="text" id="new-mc-q" placeholder="Ej: ¿En qué ciudad se encuentra el Obelisco?" class="w-full bg-slate-950 border border-slate-700 rounded-xl px-3 py-2.5 text-sm text-white">
+                        <input type="text" id="new-mc-q" placeholder="Ej: ¿En qué libro de la Biblia se relata...?" class="w-full bg-slate-950 border border-slate-700 rounded-xl px-3 py-2.5 text-sm text-white">
                     </div>
 
                     <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
@@ -590,21 +548,20 @@
                     </button>
                 </div>
 
-                <!-- TAB 2: Agregar Aproximación -->
                 <div id="modal-panel-add-approx" class="hidden space-y-4">
                     <p class="text-xs text-slate-300">Las preguntas de aproximación se usan cuando hay un empate para subir de escalón. La respuesta debe ser un número exacto.</p>
                     <div>
                         <label class="block text-xs font-bold text-slate-400 mb-1">Pregunta de Aproximación</label>
-                        <input type="text" id="new-approx-q" placeholder="Ej: ¿En qué año se inauguró el Teatro Colón?" class="w-full bg-slate-950 border border-slate-700 rounded-xl px-3 py-2.5 text-sm text-white">
+                        <input type="text" id="new-approx-q" placeholder="Ej: ¿Cuántos capítulos tiene el libro de Salmos?" class="w-full bg-slate-950 border border-slate-700 rounded-xl px-3 py-2.5 text-sm text-white">
                     </div>
                     <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
                         <div>
                             <label class="block text-xs font-bold text-slate-400 mb-1">Número Exacto</label>
-                            <input type="number" step="any" id="new-approx-ans" placeholder="Ej: 1908" class="w-full bg-slate-950 border border-slate-700 rounded-xl px-3 py-2 text-sm text-amber-300 font-bold">
+                            <input type="number" step="any" id="new-approx-ans" placeholder="Ej: 150" class="w-full bg-slate-950 border border-slate-700 rounded-xl px-3 py-2 text-sm text-amber-300 font-bold">
                         </div>
                         <div>
                             <label class="block text-xs font-bold text-slate-400 mb-1">Unidad o aclaración (opcional)</label>
-                            <input type="text" id="new-approx-unit" placeholder="Ej: Año 1908 / 6.962 metros" class="w-full bg-slate-950 border border-slate-700 rounded-xl px-3 py-2 text-sm text-white">
+                            <input type="text" id="new-approx-unit" placeholder="Ej: 150 salmos" class="w-full bg-slate-950 border border-slate-700 rounded-xl px-3 py-2 text-sm text-white">
                         </div>
                     </div>
                     <button onclick="addCustomApproxQuestion()" class="px-5 py-2.5 rounded-xl bg-amber-500 hover:bg-amber-400 text-slate-950 font-extrabold text-sm transition">
@@ -612,7 +569,6 @@
                     </button>
                 </div>
 
-                <!-- TAB 3: Importar en bloque y Listado -->
                 <div id="modal-panel-bulk-import" class="hidden space-y-4">
                     <div class="bg-slate-950/90 p-3.5 rounded-xl border border-slate-800 space-y-2">
                         <p class="text-xs font-bold text-cyan-300">Importar preguntas por texto (1 por línea):</p>
@@ -632,9 +588,7 @@
                         <h4 class="text-xs font-bold uppercase tracking-wider text-slate-400 mb-2">
                             Preguntas Activas (<span id="modal-total-count">0</span>)
                         </h4>
-                        <div id="modal-questions-list" class="space-y-2 max-h-56 overflow-y-auto pr-1">
-                            <!-- Lista -->
-                        </div>
+                        <div id="modal-questions-list" class="space-y-2 max-h-56 overflow-y-auto pr-1"></div>
                     </div>
                 </div>
             </div>
