@@ -873,9 +873,24 @@ function updateNextRoundDefender(playerId, value) {
 
 function proceedToNextStep() {
     const nextStep = gameState.currentStep - 1;
-    const remaining = gameState.players.filter(p => !p.eliminated);
 
-    if (nextStep === 1 || remaining.length <= 2) {
+    // Al entrar a cada nuevo escalón, vaciamos el defensor previo para forzar la rotación del nombre
+    gameState.players.forEach(p => {
+        if (!p.eliminated) {
+            p.defender = '';
+        }
+    });
+
+    if (nextStep <= 1) {
+        // Asegurar que haya 2 finalistas para el Escalón 1 (Gran Final)
+        const alive = gameState.players.filter(p => !p.eliminated);
+        if (alive.length > 2) {
+            const sorted = [...alive].sort((a, b) => b.stepScore - a.stepScore);
+            sorted.slice(2).forEach(p => {
+                p.eliminated = true;
+                p.eliminatedAtStep = gameState.currentStep;
+            });
+        }
         startFinalDuel();
     } else {
         startStepRound(nextStep);
