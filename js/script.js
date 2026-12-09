@@ -340,7 +340,8 @@ function startGame() {
     const timerSec = parseInt(document.getElementById('cfg-timer').value, 10);
     const mode = document.getElementById('cfg-mode').value;
 
-    const initialStep = Math.max(1, Math.min(8, setupClasses.length - 1));
+    // Siempre arranca en el Escalón 8 para recorrer los 8 escalones completos
+    const initialStep = 8;
 
     gameState = {
         active: true,
@@ -383,12 +384,7 @@ function startGame() {
     document.getElementById('btn-reset-game').classList.remove('hidden');
 
     SFX.stepUp();
-
-    if (initialStep === 1) {
-        startFinalDuel();
-    } else {
-        startStepRound(initialStep);
-    }
+    startStepRound(8);
 }
 
 function renderStaircase() {
