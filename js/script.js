@@ -170,13 +170,11 @@ const DEFAULT_APPROX_QUESTIONS = [
    3. ESTADO GLOBAL DEL JUEGO
    ========================================================================== */
 const PLAYER_COLORS = [
-    "#38bdf8", "#fbbf24", "#a855f7", "#34d399", "#f87171",
-    "#fb923c", "#818cf8", "#2dd4bf", "#f472b6"
+    "#38bdf8", "#fbbf24", "#a855f7"
 ];
 
 const PRESET_NAMES = [
-    "Lucía", "Martín", "Sofía", "Mateo", "Valentina",
-    "Julián", "Camila", "Tomás", "Elena"
+    "El remanente", "Filadelfia", "Karis"
 ];
 
 const STEP_CATEGORIES = {
