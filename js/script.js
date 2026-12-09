@@ -230,7 +230,7 @@ let gameState = {
    4. INICIALIZACIÓN Y PANTALLA DE CONFIGURACIÓN
    ========================================================================== */
 window.onload = function () {
-    loadPresetPlayers(9);
+    loadPresetPlayers(3);
     updateBankSummary();
 };
 
