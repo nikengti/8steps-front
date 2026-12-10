@@ -412,10 +412,10 @@ function renderStaircase() {
         <div class="step-bar rounded-xl p-2.5 ${stepClass}">
             <div class="flex items-center justify-between gap-2 mb-1">
                 <div class="flex items-center gap-2">
-                    <span class="w-6 h-6 rounded-lg flex items-center justify-center font-display font-black text-xs ${isFinal ? 'bg-amber-400 text-slate-950' : (isCurrent ? 'bg-cyan-400 text-slate-950' : 'bg-slate-800 text-slate-300')}">
+                    <span class="w-6 h-6 rounded-lg flex items-center justify-center font-orbitron font-black text-xs ${isFinal ? 'bg-amber-400 text-slate-950' : (isCurrent ? 'bg-cyan-400 text-slate-950' : 'bg-slate-800 text-slate-300')}">
                         ${step}
                     </span>
-                    <span class="font-display font-bold text-xs tracking-wide ${isFinal ? 'text-amber-300' : (isCurrent ? 'text-white' : 'text-slate-400')}">
+                    <span class="font-orbitron font-bold text-xs tracking-wide ${isFinal ? 'text-amber-300' : (isCurrent ? 'text-white' : 'text-slate-400')}">
                         ${stepTitle}
                     </span>
                 </div>
@@ -545,7 +545,7 @@ function loadCurrentTurnQuestion() {
     optionsGrid.innerHTML = gameState.currentQuestion.shuffledOpts.map((optText, idx) => `
         <button id="opt-btn-${idx}" onclick="selectOption(${idx})"
             class="option-btn text-left p-4 rounded-xl bg-slate-950/90 hover:bg-indigo-950/80 border border-slate-700 hover:border-cyan-400 transition flex items-center gap-3 group active:scale-[0.99]">
-            <span class="w-8 h-8 rounded-lg bg-slate-800 group-hover:bg-cyan-400 group-hover:text-slate-950 font-display font-bold text-sm flex items-center justify-center text-cyan-300 transition flex-shrink-0">
+            <span class="w-8 h-8 rounded-lg bg-slate-800 group-hover:bg-cyan-400 group-hover:text-slate-950 font-orbitron font-bold text-sm flex items-center justify-center text-cyan-300 transition flex-shrink-0">
                 ${letters[idx]}
             </span>
             <span class="font-semibold text-sm sm:text-base text-slate-100">${escapeHtml(optText)}</span>
@@ -657,7 +657,7 @@ function renderStepScoreboard() {
                     <span class="w-2.5 h-2.5 rounded-full flex-shrink-0" style="background:${p.color}"></span>
                     <span class="text-xs font-extrabold text-slate-100 truncate">${escapeHtml(p.name)}</span>
                 </div>
-                <span class="font-display font-black text-sm text-cyan-300 ml-2">${p.stepScore}</span>
+                <span class="font-orbitron font-black text-sm text-cyan-300 ml-2">${p.stepScore}</span>
             </div>
             <input type="text" value="${escapeHtml(p.defender)}" maxlength="28"
                 placeholder="Quién defiende ahora..."
@@ -740,7 +740,7 @@ function startTiebreaker(guaranteedPromoted, tiedPlayers, spotsAvailable) {
             </div>
             <p class="text-[11px] text-cyan-300">Defiende: ${escapeHtml(getDefenderText(p))}</p>
             <input type="number" step="any" id="approx-input-${p.id}" placeholder="Ingresá un número..."
-                class="w-full bg-slate-900 border border-slate-700 focus:border-amber-400 rounded-xl px-3.5 py-2.5 text-lg font-display font-bold text-amber-300 outline-none">
+                class="w-full bg-slate-900 border border-slate-700 focus:border-amber-400 rounded-xl px-3.5 py-2.5 text-lg font-orbitron font-bold text-amber-300 outline-none">
         </div>
     `).join('');
 }
@@ -997,7 +997,7 @@ function loadFinalQuestion() {
     document.getElementById('final-options-grid').innerHTML = gameState.currentQuestion.shuffledOpts.map((opt, idx) => `
         <button id="final-opt-${idx}" onclick="selectFinalOption(${idx})"
             class="final-opt-btn text-left p-3.5 rounded-xl bg-slate-900 hover:bg-amber-950/40 border border-slate-700 hover:border-amber-400 transition flex items-center gap-3">
-            <span class="w-8 h-8 rounded-lg bg-slate-800 text-amber-300 font-display font-bold text-sm flex items-center justify-center flex-shrink-0">
+            <span class="w-8 h-8 rounded-lg bg-slate-800 text-amber-300 font-orbitron font-bold text-sm flex items-center justify-center flex-shrink-0">
                 ${letters[idx]}
             </span>
             <span class="font-semibold text-sm sm:text-base text-white">${escapeHtml(opt)}</span>
