@@ -1,3 +1,5 @@
+@import "tailwindcss";
+
 :root {
     --neon-blue: #00f3ff;
     --neon-purple: #b829ea;
