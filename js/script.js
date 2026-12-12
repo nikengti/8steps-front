@@ -1,3 +1,5 @@
+import { data } from "./getData.js";
+
 /* ==========================================================================
 1. SISTEMA DE SONIDO SINTETIZADO (WEB AUDIO API - SIN ARCHIVOS EXTERNOS)
    ========================================================================== */
@@ -17,7 +19,9 @@ function initAudio() {
 function toggleSound() {
     soundEnabled = !soundEnabled;
     const icon = document.getElementById('sound-icon');
-    icon.className = soundEnabled ? 'fa-solid fa-volume-high' : 'fa-solid fa-volume-xmark text-rose-400';
+    if (icon) {
+        icon.className = soundEnabled ? 'fa-solid fa-volume-high' : 'fa-solid fa-volume-xmark text-rose-400';
+    }
     showToast(soundEnabled ? 'Sonido activado' : 'Sonido silenciado', 'info');
 }
 
@@ -75,155 +79,25 @@ const SFX = {
 };
 
 /* ==========================================================================
-2. BANCO INTEGRADO DE PREGUNTAS
+2. BANCO DESDE BD.JSON Y ESTADO GLOBAL
    ========================================================================== */
-const DEFAULT_MC_QUESTIONS = [
-    { cat: "Cultura General", q: "¿Cuál es el metal más abundante en la corteza terrestre?", opts: ["Aluminio", "Hierro", "Cobre", "Plata"], ans: 0 },
-    { cat: "Cultura General", q: "¿Cuántos colores tiene el cubo de Rubik clásico?", opts: ["6", "4", "8", "9"], ans: 0 },
-    { cat: "Cultura General", q: "¿Qué instrumento mide la presión atmosférica?", opts: ["Barómetro", "Termómetro", "Anemómetro", "Higrómetro"], ans: 0 },
-    { cat: "Cultura General", q: "¿Cuál es el idioma oficial de Brasil?", opts: ["Portugués", "Español", "Brasileño", "Francés"], ans: 0 },
-    { cat: "Cultura General", q: "¿Qué significan las siglas ADN?", opts: ["Ácido Desoxirribonucleico", "Ácido Dinámico Nuclear", "Asociación de Neurología", "Átomo Doble Neutro"], ans: 0 },
-    { cat: "Cultura General", q: "¿Cuántas teclas tiene un piano estándar moderno?", opts: ["88", "76", "64", "96"], ans: 0 },
-    { cat: "Cultura General", q: "¿Cuál es la moneda oficial de Japón?", opts: ["Yen", "Won", "Yuan", "Rupia"], ans: 0 },
-    { cat: "Cultura General", q: "¿Qué día se celebra el Día Internacional del Trabajador?", opts: ["1 de mayo", "25 de mayo", "1 de enero", "20 de junio"], ans: 0 },
-
-    { cat: "Cine y TV", q: "¿Qué película argentina ganó el Oscar a Mejor Película Extranjera en 2010?", opts: ["El secreto de sus ojos", "Relatos salvajes", "La historia oficial", "Nueve reinas"], ans: 0 },
-    { cat: "Cine y TV", q: "¿Quién dirigió la trilogía cinematográfica de 'El Señor de los Anillos'?", opts: ["Peter Jackson", "Steven Spielberg", "George Lucas", "James Cameron"], ans: 0 },
-    { cat: "Cine y TV", q: "¿Cómo se llama el león protagonista de 'El Rey León'?", opts: ["Simba", "Mufasa", "Scar", "Nala"], ans: 0 },
-    { cat: "Cine y TV", q: "¿En qué ciudad ficticia vive Batman?", opts: ["Ciudad Gótica", "Metrópolis", "Central City", "Star City"], ans: 0 },
-    { cat: "Cine y TV", q: "¿Quién interpretó a Jack Dawson en 'Titanic' (1997)?", opts: ["Leonardo DiCaprio", "Brad Pitt", "Matt Damon", "Johnny Depp"], ans: 0 },
-    { cat: "Cine y TV", q: "¿Cuál es la primera película animada de Pixar?", opts: ["Toy Story", "Bichos", "Monsters, Inc.", "Buscando a Nemo"], ans: 0 },
-    { cat: "Cine y TV", q: "¿Qué actor protagonizó 'Nueve Reinas' junto a Gastón Pauls?", opts: ["Ricardo Darín", "Guillermo Francella", "Oscar Martínez", "Leonardo Sbaraglia"], ans: 0 },
-    { cat: "Cine y TV", q: "¿Cómo se llama el mago antagonista principal de Harry Potter?", opts: ["Lord Voldemort", "Albus Dumbledore", "Severus Snape", "Draco Malfoy"], ans: 0 },
-
-    { cat: "Deportes", q: "¿Cuántos mundiales de fútbol ganó la Selección Argentina hasta 2022?", opts: ["3", "2", "4", "1"], ans: 0 },
-    { cat: "Deportes", q: "¿En qué deporte se destacó Emanuel 'Manu' Ginóbili?", opts: ["Básquetbol", "Tenis", "Vóley", "Fútbol"], ans: 0 },
-    { cat: "Deportes", q: "¿Cuántos jugadores por equipo hay en cancha en un partido de rugby union?", opts: ["15", "11", "13", "7"], ans: 0 },
-    { cat: "Deportes", q: "¿En qué ciudad se celebraron los Juegos Olímpicos de 2024?", opts: ["París", "Tokio", "Londres", "Los Ángeles"], ans: 0 },
-    { cat: "Deportes", q: "¿Quién tiene el récord de más títulos de Roland Garros en singles masculino?", opts: ["Rafael Nadal", "Roger Federer", "Novak Djokovic", "Guillermo Vilas"], ans: 0 },
-    { cat: "Deportes", q: "¿Cuántos sets se necesitan ganar para vencer en un Grand Slam masculino?", opts: ["3 sets", "2 sets", "4 sets", "5 sets"], ans: 0 },
-    { cat: "Deportes", q: "¿Qué país ganó la primera Copa Mundial de Fútbol en 1930?", opts: ["Uruguay", "Argentina", "Brasil", "Italia"], ans: 0 },
-    { cat: "Deportes", q: "¿De qué color es la camiseta titular de la selección de fútbol de Italia?", opts: ["Azul", "Verde", "Roja", "Blanca"], ans: 0 },
-
-    { cat: "Geografía", q: "¿Cuál es el río más largo de América del Sur?", opts: ["Amazonas", "Paraná", "Orinoco", "Río de la Plata"], ans: 0 },
-    { cat: "Geografía", q: "¿Cuál es la capital de Australia?", opts: ["Canberra", "Sídney", "Melbourne", "Brisbane"], ans: 0 },
-    { cat: "Geografía", q: "¿En qué provincia argentina se encuentra el cerro Aconcagua?", opts: ["Mendoza", "San Juan", "Salta", "Neuquén"], ans: 0 },
-    { cat: "Geografía", q: "¿Cuál es el país más grande del mundo en superficie?", opts: ["Rusia", "Canadá", "China", "Estados Unidos"], ans: 0 },
-    { cat: "Geografía", q: "¿Qué estrecho separa Europa de África?", opts: ["Estrecho de Gibraltar", "Estrecho de Magallanes", "Estrecho de Bering", "Canal de Suez"], ans: 0 },
-    { cat: "Geografía", q: "¿Cuál es la capital de Canadá?", opts: ["Ottawa", "Toronto", "Montreal", "Vancouver"], ans: 0 },
-    { cat: "Geografía", q: "¿En qué océano se encuentra la isla de Madagascar?", opts: ["Índico", "Atlántico", "Pacífico", "Ártico"], ans: 0 },
-    { cat: "Geografía", q: "¿Cuál es el desierto cálido más grande del mundo?", opts: ["Sahara", "Atacama", "Gobi", "Kalahari"], ans: 0 },
-
-    { cat: "Historia", q: "¿En qué año se declaró la Independencia de Argentina?", opts: ["1816", "1810", "1820", "1853"], ans: 0 },
-    { cat: "Historia", q: "¿Quién fue el primer presidente de los Estados Unidos?", opts: ["George Washington", "Abraham Lincoln", "Thomas Jefferson", "John Adams"], ans: 0 },
-    { cat: "Historia", q: "¿En qué año cayó el Muro de Berlín?", opts: ["1989", "1991", "1985", "1979"], ans: 0 },
-    { cat: "Historia", q: "¿Qué civilización antigua construyó Machu Picchu?", opts: ["Inca", "Maya", "Azteca", "Olmeca"], ans: 0 },
-    { cat: "Historia", q: "¿Quién cruzó los Andes para liberar Chile y Perú?", opts: ["José de San Martín", "Manuel Belgrano", "Simón Bolívar", "Martín Miguel de Güemes"], ans: 0 },
-    { cat: "Historia", q: "¿En qué año comenzó la Segunda Guerra Mundial?", opts: ["1939", "1941", "1936", "1945"], ans: 0 },
-    { cat: "Historia", q: "¿Cómo se llamaba el barco en el que viajó Charles Darwin alrededor del mundo?", opts: ["HMS Beagle", "HMS Victory", "Santa María", "Endeavour"], ans: 0 },
-    { cat: "Historia", q: "¿Quién creó la bandera nacional argentina en 1812?", opts: ["Manuel Belgrano", "Mariano Moreno", "Cornelio Saavedra", "Bernardino Rivadavia"], ans: 0 },
-
-    { cat: "Ciencia", q: "¿Cuál es el planeta más grande del Sistema Solar?", opts: ["Júpiter", "Saturno", "Neptuno", "Urano"], ans: 0 },
-    { cat: "Ciencia", q: "¿Cuál es el símbolo químico del oro en la tabla periódica?", opts: ["Au", "Ag", "Or", "Fe"], ans: 0 },
-    { cat: "Ciencia", q: "¿Cuántos huesos tiene aproximadamente el cuerpo humano adulto?", opts: ["206", "185", "250", "300"], ans: 0 },
-    { cat: "Ciencia", q: "¿Qué gas absorben las plantas durante la fotosíntesis?", opts: ["Dióxido de carbono", "Oxígeno", "Nitrógeno", "Hidrógeno"], ans: 0 },
-    { cat: "Ciencia", q: "¿Quién formuló la teoría de la relatividad?", opts: ["Albert Einstein", "Isaac Newton", "Nikola Tesla", "Galileo Galilei"], ans: 0 },
-    { cat: "Ciencia", q: "¿Cuál es el órgano más grande del cuerpo humano?", opts: ["La piel", "El hígado", "El intestino delgado", "El corazón"], ans: 0 },
-    { cat: "Ciencia", q: "¿Qué planeta es conocido como el 'planeta rojo'?", opts: ["Marte", "Venus", "Mercurio", "Júpiter"], ans: 0 },
-    { cat: "Ciencia", q: "¿A qué temperatura hierve el agua pura a nivel del mar?", opts: ["100 °C", "90 °C", "110 °C", "80 °C"], ans: 0 },
-
-    { cat: "Música y Arte", q: "¿Quién pintó 'La Gioconda' (Mona Lisa)?", opts: ["Leonardo da Vinci", "Miguel Ángel", "Rafael", "Vincent van Gogh"], ans: 0 },
-    { cat: "Música y Arte", q: "¿De qué banda de rock argentino fue líder Gustavo Cerati?", opts: ["Soda Stereo", "Patricio Rey y sus Redonditos de Ricota", "Sumo", "Virus"], ans: 0 },
-    { cat: "Música y Arte", q: "¿Quién pintó 'La noche estrellada'?", opts: ["Vincent van Gogh", "Pablo Picasso", "Claude Monet", "Salvador Dalí"], ans: 0 },
-    { cat: "Música y Arte", q: "¿Quién compuso 'Las cuatro estaciones'?", opts: ["Antonio Vivaldi", "Wolfgang Amadeus Mozart", "Ludwig van Beethoven", "Johann Sebastian Bach"], ans: 0 },
-    { cat: "Música y Arte", q: "¿De qué ciudad inglesa era originaria la banda The Beatles?", opts: ["Liverpool", "Londres", "Mánchester", "Birmingham"], ans: 0 },
-    { cat: "Música y Arte", q: "¿Quién compuso el célebre tango 'Adiós Nonino'?", opts: ["Astor Piazzolla", "Carlos Gardel", "Aníbal Troilo", "Osvaldo Pugliese"], ans: 0 },
-    { cat: "Música y Arte", q: "¿Qué artista español pintó el famoso cuadro 'Guernica'?", opts: ["Pablo Picasso", "Salvador Dalí", "Joan Miró", "Francisco de Goya"], ans: 0 },
-    { cat: "Música y Arte", q: "¿Cuántas cuerdas tiene una guitarra española clásica?", opts: ["6", "4", "5", "7"], ans: 0 }
-];
-
-const DEFAULT_APPROX_QUESTIONS = [
-    { q: "¿En qué año llegó el ser humano por primera vez a la Luna?", ans: 1969, unit: "Año 1969 (Apolo 11)" },
-    { q: "¿Cuál es la altura en metros del cerro Aconcagua?", ans: 6962, unit: "6.962 metros sobre el nivel del mar" },
-    { q: "¿En qué año se estrenó la película 'Titanic' de James Cameron?", ans: 1997, unit: "Año 1997" },
-    { q: "¿Cuántos metros de altura tiene el Obelisco de Buenos Aires?", ans: 67.5, unit: "67,5 metros" },
-    { q: "¿En qué año se fundó la red social Facebook?", ans: 2004, unit: "Año 2004" },
-    { q: "¿Cuántos kilómetros de longitud tiene aproximadamente el río Amazonas?", ans: 7062, unit: "7.062 kilómetros" },
-    { q: "¿En qué año nació Lionel Messi?", ans: 1987, unit: "24 de junio de 1987" },
-    { q: "¿Cuántos escalones tiene la Torre Eiffel hasta su cima?", ans: 1665, unit: "1.665 escalones" },
-    { q: "¿En qué año se publicó la primera parte de 'Don Quijote de la Mancha'?", ans: 1605, unit: "Año 1605" },
-    { q: "¿Cuántos días tarda la Tierra en dar una vuelta completa alrededor del Sol?", ans: 365, unit: "365 días (365,25)" },
-    { q: "¿En qué año se inauguró el Teatro Colón de Buenos Aires en su sede actual?", ans: 1908, unit: "25 de mayo de 1908" },
-    { q: "¿Cuántos países integran actualmente la Unión Europea?", ans: 27, unit: "27 países" },
-    { q: "¿En qué año salió a la venta el primer iPhone de Apple?", ans: 2007, unit: "Año 2007" },
-    { q: "¿Cuál es la velocidad de la luz en el vacío en kilómetros por segundo (redondeada)?", ans: 300000, unit: "299.792 km/s (~300.000)" }
-];
-
-/* ==========================================================================
-3. CLASES FIJAS Y ESTADO GLOBAL DEL JUEGO
-   ========================================================================== */
-const FIXED_CLASSES = [
-    { id: 'class_karis', name: 'Karis', color: '#38bdf8' },
-    { id: 'class_filadelfia', name: 'Filadelfia', color: '#fbbf24' },
-    { id: 'class_remanente', name: 'El Remanente', color: '#a855f7' }
-];
-
-const STEP_CATEGORIES = {
-    8: "Cultura General",
-    7: "Cine y TV",
-    6: "Deportes",
-    5: "Geografía",
-    4: "Historia",
-    3: "Ciencia",
-    2: "Música y Arte",
-    1: "Gran Final (Todas las Categorías)"
-};
-
 const STORAGE_KEYS = {
     mc: 'eightSteps_mcBank_v1',
     approx: 'eightSteps_approxBank_v1'
 };
 
-function loadSavedBanks() {
-    try {
-        const savedMc = localStorage.getItem(STORAGE_KEYS.mc);
-        const savedApprox = localStorage.getItem(STORAGE_KEYS.approx);
-        return {
-            mc: savedMc ? JSON.parse(savedMc) : JSON.parse(JSON.stringify(DEFAULT_MC_QUESTIONS)),
-            approx: savedApprox ? JSON.parse(savedApprox) : JSON.parse(JSON.stringify(DEFAULT_APPROX_QUESTIONS))
-        };
-    } catch (e) {
-        return {
-            mc: JSON.parse(JSON.stringify(DEFAULT_MC_QUESTIONS)),
-            approx: JSON.parse(JSON.stringify(DEFAULT_APPROX_QUESTIONS))
-        };
-    }
-}
-
-function saveBanksToStorage() {
-    try {
-        localStorage.setItem(STORAGE_KEYS.mc, JSON.stringify(mcBank));
-        localStorage.setItem(STORAGE_KEYS.approx, JSON.stringify(approxBank));
-    } catch (e) {
-        // Ignorar errores de almacenamiento
-    }
-}
-
-const initialBanks = loadSavedBanks();
-let mcBank = initialBanks.mc;
-let approxBank = initialBanks.approx;
+let STEP_CATEGORIES = {};
+let mcBank = [];
+let approxBank = [];
 let usedMcIndices = new Set();
 let usedApproxIndices = new Set();
-
-let setupClasses = FIXED_CLASSES.map(c => ({
-    ...c,
-    defender: ''
-}));
+let setupClasses = [];
 
 let gameState = {
     active: false,
     players: [],
-    currentStep: 2,
+    currentStep: 8,
+    roundNumber: 1,
     questionsPerPlayer: 2,
     timerSeconds: 20,
     mode: 'auto',
@@ -244,16 +118,47 @@ let gameState = {
     timeLeft: 0
 };
 
-/* ==========================================================================
-4. INICIALIZACIÓN Y CONFIGURACIÓN DE LAS 3 CLASES
-   ========================================================================== */
-window.onload = function () {
+function saveBanksToStorage() {
+    try {
+        localStorage.setItem(STORAGE_KEYS.mc, JSON.stringify(mcBank));
+        localStorage.setItem(STORAGE_KEYS.approx, JSON.stringify(approxBank));
+    } catch (e) {
+        // Ignorar errores de almacenamiento
+    }
+}
+
+export function initGameApp() {
+    if (!data) {
+        showToast('No se pudo cargar data/bd.json. Verificá la ruta o el servidor local.', 'error');
+        return;
+    }
+
+    STEP_CATEGORIES = { ...(data.stepCategories || {}) };
+    setupClasses = (data.classes || []).map(c => ({ ...c, defender: '' }));
+
+    try {
+        const savedMc = localStorage.getItem(STORAGE_KEYS.mc);
+        const savedApprox = localStorage.getItem(STORAGE_KEYS.approx);
+        mcBank = savedMc ? JSON.parse(savedMc) : structuredClone(data.multipleChoice || []);
+        approxBank = savedApprox ? JSON.parse(savedApprox) : structuredClone(data.approximations || []);
+    } catch (e) {
+        mcBank = structuredClone(data.multipleChoice || []);
+        approxBank = structuredClone(data.approximations || []);
+    }
+
+    usedMcIndices.clear();
+    usedApproxIndices.clear();
+
     renderSetupClasses();
     updateBankSummary();
-};
+}
 
+/* ==========================================================================
+3. CONFIGURACIÓN INICIAL DE LAS CLASES
+   ========================================================================== */
 function showToast(msg, type = 'info') {
     const container = document.getElementById('toast-container');
+    if (!container) return;
     const toast = document.createElement('div');
     const colors = {
         info: 'bg-slate-900 border-cyan-400 text-cyan-200',
@@ -288,7 +193,9 @@ function updateSetupDefender(id, value) {
 
 function renderSetupClasses() {
     const container = document.getElementById('setup-players-list');
-    document.getElementById('player-count-label').textContent = setupClasses.length;
+    const countLabel = document.getElementById('player-count-label');
+    if (countLabel) countLabel.textContent = setupClasses.length;
+    if (!container) return;
 
     container.innerHTML = setupClasses.map((cls, idx) => `
         <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 bg-slate-950/90 border border-slate-800 rounded-xl p-3.5 hover:border-cyan-500/40 transition">
@@ -303,7 +210,7 @@ function renderSetupClasses() {
             </div>
             <div class="sm:w-64">
                 <input type="text" value="${escapeHtml(cls.defender)}" maxlength="28"
-                    placeholder="Defiende este escalón (opcional)..."
+                    placeholder="Defiende esta ronda (opcional)..."
                     oninput="updateSetupDefender('${cls.id}', this.value)"
                     class="w-full bg-slate-900 border border-slate-700 focus:border-cyan-400 rounded-lg px-3 py-2 text-xs sm:text-sm text-white placeholder-slate-500 outline-none">
             </div>
@@ -326,21 +233,27 @@ function updateConfigPreview() {
 }
 
 function updateBankSummary() {
-    document.getElementById('setup-bank-summary').textContent = `${mcBank.length} Múltiple Opción + ${approxBank.length} Aproximación`;
+    const summary = document.getElementById('setup-bank-summary');
+    if (summary) {
+        summary.textContent = `${mcBank.length} Múltiple Opción + ${approxBank.length} Aproximación`;
+    }
 }
 
 /* ==========================================================================
-5. INICIO DEL JUEGO Y ESCALERA
+4. INICIO DEL JUEGO Y ESCALERA
    ========================================================================== */
 function startGame() {
+    if (!mcBank.length || !approxBank.length) {
+        showToast('El banco de preguntas está vacío. Revisá data/bd.json.', 'error');
+        return;
+    }
+
     initAudio();
     stopConfetti();
 
     const qPerStep = parseInt(document.getElementById('cfg-q-per-step').value, 10);
     const timerSec = parseInt(document.getElementById('cfg-timer').value, 10);
     const mode = document.getElementById('cfg-mode').value;
-
-    // Siempre arranca en el Escalón 8 para recorrer los 8 escalones completos
     const initialStep = 8;
 
     gameState = {
@@ -354,9 +267,11 @@ function startGame() {
             eliminated: false,
             eliminatedAtStep: null,
             stepScore: 0,
+            lastMove: 'inicio',
             finalLights: []
         })),
         currentStep: initialStep,
+        roundNumber: 1,
         questionsPerPlayer: qPerStep,
         timerSeconds: timerSec,
         mode: mode,
@@ -384,7 +299,7 @@ function startGame() {
     document.getElementById('btn-reset-game').classList.remove('hidden');
 
     SFX.stepUp();
-    startStepRound(8);
+    startStepRound(initialStep);
 }
 
 function renderStaircase() {
@@ -397,13 +312,12 @@ function renderStaircase() {
         const playersHere = alivePlayers.filter(p => p.step === step);
         const isCurrent = gameState.currentStep === step;
         const isFinal = step === 1;
-        const isPast = step > gameState.currentStep;
+        const isDecisiveZone = step <= 2;
 
         let stepClass = 'bg-slate-950/80 border border-slate-800';
         if (isCurrent && isFinal) stepClass = 'step-final';
         else if (isCurrent) stepClass = 'step-active';
-        else if (isFinal) stepClass = 'bg-amber-950/20 border border-amber-500/30';
-        else if (isPast) stepClass = 'step-completed';
+        else if (isDecisiveZone) stepClass = 'bg-amber-950/20 border border-amber-500/30';
 
         const stepTitle = isFinal ? 'ESCALÓN 1 · FINAL' : `ESCALÓN ${step}`;
         const catName = STEP_CATEGORIES[step] || '';
@@ -419,13 +333,13 @@ function renderStaircase() {
                         ${stepTitle}
                     </span>
                 </div>
-                <span class="text-[10px] text-slate-400 truncate max-w-[110px]">${catName}</span>
+                <span class="text-[10px] text-slate-400 truncate max-w-[110px]">${escapeHtml(catName)}</span>
             </div>
 
             <div class="flex flex-wrap gap-1.5 min-h-[24px] items-center pl-8">
                 ${playersHere.length > 0 ? playersHere.map(p => `
                     <span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[11px] font-extrabold text-slate-950 shadow-sm" style="background:${p.color}">
-                        <i class="fa-solid fa-users text-[9px]"></i> ${escapeHtml(p.name)}${p.defender ? ` (${escapeHtml(p.defender)})` : ''}
+                        <i class="fa-solid fa-users text-[9px]"></i> ${escapeHtml(p.name)} · Esc.${p.step}${p.defender ? ` (${escapeHtml(p.defender)})` : ''}
                     </span>
                 `).join('') : `<span class="text-[10px] text-slate-600 italic">—</span>`}
             </div>
@@ -450,13 +364,12 @@ function renderStaircase() {
 }
 
 /* ==========================================================================
-6. DINÁMICA DE RONDA POR ESCALÓN
+5. DINÁMICA DE RONDA POR ESCALÓN
    ========================================================================== */
 function startStepRound(step) {
     gameState.currentStep = step;
     const activePlayers = gameState.players.filter(p => !p.eliminated);
     activePlayers.forEach(p => {
-        p.step = step;
         p.stepScore = 0;
     });
 
@@ -469,14 +382,15 @@ function startStepRound(step) {
     hideAllSubViews();
     document.getElementById('view-step-round').classList.remove('hidden');
 
-    const spotsUp = activePlayers.length - 1;
+    const isCutRound = step <= 2 && activePlayers.length > 2;
     const category = STEP_CATEGORIES[step] || "Cultura General";
 
-    document.getElementById('header-status-text').textContent = `Escalón ${step} · ${category}`;
-    document.getElementById('round-step-badge').textContent = `Escalón ${step}`;
+    document.getElementById('header-status-text').textContent = `Ronda ${gameState.roundNumber} · ${category}`;
+    document.getElementById('round-step-badge').textContent = `Ronda ${gameState.roundNumber} · Ref. Esc. ${step}`;
     document.getElementById('round-category-badge').textContent = `Categoría: ${category}`;
-    document.getElementById('round-instruction').innerHTML =
-        `Participan <strong class="text-cyan-300">${activePlayers.length}</strong> clases. Pasan <strong class="text-emerald-400">${spotsUp}</strong> al siguiente nivel.`;
+    document.getElementById('round-instruction').innerHTML = isCutRound
+        ? `Corte de finalistas (Escalón 2): <strong class="text-cyan-300">${activePlayers.length}</strong> clases en juego. Las <strong class="text-emerald-400">2 mejores</strong> pasan a la Gran Final (Escalón 1).`
+        : `Movimiento libre en escalera: si acertás subís 1 escalón; si fallás todo, retrocedés 1 escalón (sin bajar del Escalón 8) y te vuelven a preguntar en la próxima ronda.`;
 
     renderStaircase();
     renderStepScoreboard();
@@ -525,18 +439,18 @@ function loadCurrentTurnQuestion() {
 
     const currentPlayerId = gameState.turnQueue[gameState.turnIndex];
     const player = gameState.players.find(p => p.id === currentPlayerId);
-    const preferredCat = STEP_CATEGORIES[gameState.currentStep] || "Cultura General";
+    const preferredCat = STEP_CATEGORIES[player.step] || STEP_CATEGORIES[gameState.currentStep] || "Cultura General";
 
     gameState.currentQuestion = getNextMCQuestion(preferredCat);
 
     const avatar = document.getElementById('current-player-avatar');
     avatar.style.background = player.color;
     avatar.textContent = player.name.charAt(0).toUpperCase();
-    document.getElementById('current-player-name').textContent = player.name;
+    document.getElementById('current-player-name').textContent = `${player.name} (Esc. ${player.step})`;
     document.getElementById('current-defender-label').textContent = `Defiende: ${getDefenderText(player)}`;
 
     document.getElementById('question-counter-label').textContent =
-        `Pregunta ${gameState.turnIndex + 1} de ${gameState.turnQueue.length} del escalón`;
+        `Pregunta ${gameState.turnIndex + 1} de ${gameState.turnQueue.length} de la ronda`;
     document.getElementById('question-text').textContent = gameState.currentQuestion.q;
 
     const optionsGrid = document.getElementById('options-grid');
@@ -655,7 +569,7 @@ function renderStepScoreboard() {
             <div class="flex items-center justify-between">
                 <div class="flex items-center gap-2 min-w-0">
                     <span class="w-2.5 h-2.5 rounded-full flex-shrink-0" style="background:${p.color}"></span>
-                    <span class="text-xs font-extrabold text-slate-100 truncate">${escapeHtml(p.name)}</span>
+                    <span class="text-xs font-extrabold text-slate-100 truncate">${escapeHtml(p.name)} <span class="text-cyan-400">(Esc.${p.step})</span></span>
                 </div>
                 <span class="font-orbitron font-black text-sm text-cyan-300 ml-2">${p.stepScore}</span>
             </div>
@@ -678,24 +592,56 @@ function nextTurnOrEvaluate() {
 }
 
 /* ==========================================================================
-7. EVALUACIÓN DE ESCALÓN Y DESEMPATE POR APROXIMACIÓN
+6. EVALUACIÓN DE RONDA, MOVIMIENTO INDIVIDUAL Y CORTE EN ESCALÓN 2
    ========================================================================== */
 function evaluateStepResults() {
     const activePlayers = gameState.players.filter(p => !p.eliminated);
-    const spotsToPromote = activePlayers.length - 1;
-    const sorted = [...activePlayers].sort((a, b) => b.stepScore - a.stepScore);
+    const leaderStep = Math.min(...activePlayers.map(p => p.step));
 
-    const cutoffScore = sorted[spotsToPromote - 1].stepScore;
-    const eliminatedScore = sorted[spotsToPromote].stepScore;
+    // Hasta el Escalón 3 se mueve libremente (sube, retrocede o queda en Esc. 8);
+    // al llegar o pasar por el Escalón 2 con más de 2 clases activas se define el corte de finalistas.
+    const isFinalistsCutRound = leaderStep <= 2 && activePlayers.length > 2;
 
-    if (cutoffScore > eliminatedScore) {
+    if (!isFinalistsCutRound) {
+        const movedPlayers = activePlayers.map(p => {
+            const prevStep = p.step;
+            if (p.stepScore > 0) {
+                p.step = Math.max(1, p.step - 1);
+                p.lastMove = `Subió a Esc. ${p.step}`;
+            } else if (prevStep >= 8) {
+                p.step = 8;
+                p.lastMove = `Se quedó en Esc. 8 (base)`;
+            } else {
+                p.step = Math.min(8, p.step + 1);
+                p.lastMove = `Retrocedió a Esc. ${p.step}`;
+            }
+            return p;
+        });
+
+        const ordered = [...movedPlayers].sort((a, b) => (a.step - b.step) || (b.stepScore - a.stepScore));
+        applyStepOutcome(ordered, []);
+        return;
+    }
+
+    // Corte en Escalón 2: pasan las 2 clases mejor posicionadas (menor escalón, luego mayor puntaje)
+    const sorted = [...activePlayers].sort((a, b) => (a.step - b.step) || (b.stepScore - a.stepScore));
+    const spotsToPromote = 2;
+
+    const cutoffPlayer = sorted[spotsToPromote - 1];
+    const nextPlayer = sorted[spotsToPromote];
+
+    const sameTier = cutoffPlayer.step === nextPlayer.step && cutoffPlayer.stepScore === nextPlayer.stepScore;
+
+    if (!sameTier) {
         const promoted = sorted.slice(0, spotsToPromote);
         const eliminated = sorted.slice(spotsToPromote);
         applyStepOutcome(promoted, eliminated);
     } else {
-        const guaranteedPromoted = sorted.filter(p => p.stepScore > cutoffScore);
-        const tiedPlayers = sorted.filter(p => p.stepScore === cutoffScore);
-        const remainingSpots = spotsToPromote - guaranteedPromoted.length;
+        const tieTierStep = cutoffPlayer.step;
+        const tieTierScore = cutoffPlayer.stepScore;
+        const guaranteedPromoted = sorted.filter(p => (p.step < tieTierStep) || (p.step === tieTierStep && p.stepScore > tieTierScore));
+        const tiedPlayers = sorted.filter(p => p.step === tieTierStep && p.stepScore === tieTierScore);
+        const remainingSpots = Math.max(0, spotsToPromote - guaranteedPromoted.length);
 
         startTiebreaker(guaranteedPromoted, tiedPlayers, remainingSpots);
     }
@@ -721,7 +667,7 @@ function startTiebreaker(guaranteedPromoted, tiedPlayers, spotsAvailable) {
     document.getElementById('view-tiebreaker').classList.remove('hidden');
 
     document.getElementById('tiebreaker-spots-info').innerHTML =
-        `Empataron con <strong class="text-amber-300">${tiedPlayers[0].stepScore} aciertos</strong>. Suben <strong class="text-emerald-400">${spotsAvailable}</strong> de estas ${tiedPlayers.length} clases.`;
+        `Empataron con <strong class="text-amber-300">${tiedPlayers[0].stepScore} aciertos</strong> en Escalón ${tiedPlayers[0].step}. Definen <strong class="text-emerald-400">${spotsAvailable}</strong> cupo(s) para la Final entre estas ${tiedPlayers.length} clases.`;
 
     document.getElementById('approx-question-text').textContent = chosen.q.q;
     document.getElementById('approx-exact-reveal').classList.add('hidden');
@@ -776,7 +722,7 @@ function resolveTiebreaker() {
         inputEl.disabled = true;
         const isSaved = index < gameState.tieSpotsAvailable;
 
-        diffLabel.textContent = `Dif: ${Number(r.diff.toFixed(2)).toLocaleString('es-AR')} ${isSaved ? '· ¡SUBE!' : '· QUEDA'}`;
+        diffLabel.textContent = `Dif: ${Number(r.diff.toFixed(2)).toLocaleString('es-AR')} ${isSaved ? '· ¡A LA FINAL!' : '· QUEDA FUERA'}`;
         diffLabel.className = `text-xs font-extrabold ${isSaved ? 'text-emerald-400' : 'text-rose-400'}`;
         inputEl.parentElement.classList.add(isSaved ? 'border-emerald-500' : 'border-rose-500');
     });
@@ -801,17 +747,23 @@ function finishStepTransition() {
 }
 
 function applyStepOutcome(promotedPlayers, eliminatedList) {
-    const nextStep = gameState.currentStep - 1;
-    const elimArray = Array.isArray(eliminatedList) ? eliminatedList : [eliminatedList];
+    const elimArray = Array.isArray(eliminatedList) ? eliminatedList : (eliminatedList ? [eliminatedList] : []);
 
     elimArray.forEach(elimPlayer => {
         elimPlayer.eliminated = true;
-        elimPlayer.eliminatedAtStep = gameState.currentStep;
+        elimPlayer.eliminatedAtStep = elimPlayer.step;
     });
 
-    promotedPlayers.forEach(p => {
-        p.step = nextStep;
-    });
+    if (elimArray.length > 0) {
+        promotedPlayers.forEach(p => {
+            p.step = 1;
+            p.lastMove = `Clasificó a la Final (Esc. 1)`;
+        });
+    }
+
+    const aliveNow = gameState.players.filter(p => !p.eliminated);
+    const bestStepNow = aliveNow.length ? Math.min(...aliveNow.map(p => p.step)) : 1;
+    gameState.currentStep = bestStepNow;
 
     SFX.stepUp();
     renderStaircase();
@@ -819,8 +771,13 @@ function applyStepOutcome(promotedPlayers, eliminatedList) {
     hideAllSubViews();
     document.getElementById('view-step-summary').classList.remove('hidden');
 
-    document.getElementById('summary-title').textContent =
-        nextStep === 1 ? '¡Tenemos a las 2 Clases Finalistas!' : `¡Pasan al Escalón ${nextStep}!`;
+    if (elimArray.length === 0) {
+        document.getElementById('summary-title').textContent =
+            `Fin de la Ronda ${gameState.roundNumber} · Posiciones Actuales`;
+    } else {
+        document.getElementById('summary-title').textContent =
+            '¡Tenemos a las 2 Clases Finalistas para el Escalón 1!';
+    }
 
     document.getElementById('summary-promoted-list').innerHTML = promotedPlayers.map(p => `
         <div class="flex items-center justify-between bg-slate-950/80 px-3 py-2 rounded-xl border border-emerald-500/30">
@@ -828,21 +785,25 @@ function applyStepOutcome(promotedPlayers, eliminatedList) {
                 <span class="w-3 h-3 rounded-full" style="background:${p.color}"></span>
                 <span class="font-bold text-white text-sm">${escapeHtml(p.name)}</span>
             </div>
-            <span class="text-xs font-bold text-emerald-300">${p.stepScore} aciertos</span>
+            <span class="text-xs font-bold text-emerald-300">${escapeHtml(p.lastMove || `Esc. ${p.step}`)} (${p.stepScore} ac.)</span>
         </div>
     `).join('');
 
-    document.getElementById('summary-eliminated-list').innerHTML = elimArray.map(elimPlayer => `
-        <div class="flex items-center justify-between bg-slate-950/80 px-3 py-3 rounded-xl border border-rose-500/40">
-            <div class="flex items-center gap-2">
-                <span class="w-3 h-3 rounded-full" style="background:${elimPlayer.color}"></span>
-                <span class="font-bold text-rose-200 text-sm">${escapeHtml(elimPlayer.name)}</span>
+    const elimBox = document.getElementById('summary-eliminated-list');
+    if (elimArray.length > 0) {
+        elimBox.innerHTML = elimArray.map(elimPlayer => `
+            <div class="flex items-center justify-between bg-slate-950/80 px-3 py-3 rounded-xl border border-rose-500/40">
+                <div class="flex items-center gap-2">
+                    <span class="w-3 h-3 rounded-full" style="background:${elimPlayer.color}"></span>
+                    <span class="font-bold text-rose-200 text-sm">${escapeHtml(elimPlayer.name)}</span>
+                </div>
+                <span class="text-xs font-bold text-rose-400">Queda afuera en Escalón 2 (${elimPlayer.stepScore} ac.)</span>
             </div>
-            <span class="text-xs font-bold text-rose-400">${elimPlayer.stepScore} aciertos</span>
-        </div>
-    `).join('') + `<p class="text-xs text-slate-400 pt-1">¡Gracias por participar en Los 8 Escalones!</p>`;
+        `).join('') + `<p class="text-xs text-slate-400 pt-1">¡Gracias por participar en Los 8 Escalones!</p>`;
+    } else {
+        elimBox.innerHTML = `<p class="text-xs text-slate-300">Sin eliminaciones: todas siguen en juego y en la próxima ronda se vuelve a preguntar.</p>`;
+    }
 
-    // Permitir renovar el defensor de cada clase que continúa
     const defendersBox = document.getElementById('next-defenders-box');
     const defendersInputs = document.getElementById('next-defenders-inputs');
     if (promotedPlayers.length > 0) {
@@ -850,10 +811,10 @@ function applyStepOutcome(promotedPlayers, eliminatedList) {
         defendersInputs.innerHTML = promotedPlayers.map(p => `
             <div class="bg-slate-900 border border-slate-800 rounded-xl p-2.5 space-y-1">
                 <label class="text-xs font-bold flex items-center gap-2" style="color:${p.color}">
-                    <span>${escapeHtml(p.name)}</span>
+                    <span>${escapeHtml(p.name)} (Esc. ${p.step})</span>
                 </label>
                 <input type="text" value="${escapeHtml(p.defender)}" maxlength="28"
-                    placeholder="Nuevo representante (o vacío para rotación libre)"
+                    placeholder="Rotar representante para la próxima ronda..."
                     oninput="updateNextRoundDefender('${p.id}', this.value)"
                     class="w-full bg-slate-950 border border-slate-700 focus:border-cyan-400 rounded-lg px-2.5 py-1.5 text-xs text-white outline-none">
             </div>
@@ -872,37 +833,35 @@ function updateNextRoundDefender(playerId, value) {
 }
 
 function proceedToNextStep() {
-    const nextStep = gameState.currentStep - 1;
+    gameState.roundNumber += 1;
 
-    // Al entrar a cada nuevo escalón, vaciamos el defensor previo para forzar la rotación del nombre
+    // Rotar nombres en cada ronda
     gameState.players.forEach(p => {
         if (!p.eliminated) {
             p.defender = '';
         }
     });
 
-    if (nextStep <= 1) {
-        // Asegurar que haya 2 finalistas para el Escalón 1 (Gran Final)
-        const alive = gameState.players.filter(p => !p.eliminated);
-        if (alive.length > 2) {
-            const sorted = [...alive].sort((a, b) => b.stepScore - a.stepScore);
-            sorted.slice(2).forEach(p => {
-                p.eliminated = true;
-                p.eliminatedAtStep = gameState.currentStep;
-            });
-        }
+    const alive = gameState.players.filter(p => !p.eliminated);
+
+    if (alive.length <= 2) {
+        gameState.finalists = alive.slice(0, 2);
         startFinalDuel();
     } else {
-        startStepRound(nextStep);
+        const bestStep = Math.min(...alive.map(p => p.step));
+        startStepRound(bestStep);
     }
 }
 
 /* ==========================================================================
-8. LA GRAN FINAL (ESCALÓN 1)
+7. LA GRAN FINAL (ESCALÓN 1)
    ========================================================================== */
 function startFinalDuel() {
     gameState.currentStep = 1;
-    const finalists = gameState.players.filter(p => !p.eliminated);
+    const finalists = gameState.finalists.length >= 2
+        ? gameState.finalists
+        : gameState.players.filter(p => !p.eliminated).slice(0, 2);
+
     finalists.forEach(p => {
         p.step = 1;
         p.finalLights = [];
@@ -982,8 +941,12 @@ function loadFinalQuestion() {
     gameState.finalQuestionAnswered = false;
 
     const currentPlayer = gameState.finalists[gameState.finalTurnPlayerIdx];
-    const categories = ["Cultura General", "Cine y TV", "Deportes", "Geografía", "Historia", "Ciencia", "Música y Arte"];
-    const randomCat = categories[Math.floor(Math.random() * categories.length)];
+    const categories = Object.entries(STEP_CATEGORIES)
+        .filter(([step]) => Number(step) > 1)
+        .map(([, cat]) => cat);
+    const fallbackCats = ["Cultura General", "Cine y TV", "Deportes", "Geografía", "Historia", "Ciencia", "Música y Arte"];
+    const pool = categories.length ? categories : fallbackCats;
+    const randomCat = pool[Math.floor(Math.random() * pool.length)];
 
     gameState.currentQuestion = getNextMCQuestion(randomCat);
 
@@ -1132,7 +1095,7 @@ function declareWinner(winner, runnerUp) {
 }
 
 /* ==========================================================================
-9. UTILIDADES: TEMPORIZADOR, NAVEGACIÓN Y CONFETI
+8. UTILIDADES: TEMPORIZADOR, NAVEGACIÓN Y CONFETI
    ========================================================================== */
 function hideAllSubViews() {
     document.getElementById('view-step-round').classList.add('hidden');
@@ -1213,7 +1176,7 @@ function escapeHtml(str) {
 }
 
 /* ==========================================================================
-10. GESTIÓN Y EDICIÓN DEL BANCO DE PREGUNTAS
+9. GESTIÓN Y EDICIÓN DEL BANCO DE PREGUNTAS
    ========================================================================== */
 function openQuestionModal() {
     document.getElementById('question-modal').classList.remove('hidden');
@@ -1329,14 +1292,19 @@ function importBulkQuestions() {
 }
 
 function restoreDefaultQuestions() {
-    mcBank = JSON.parse(JSON.stringify(DEFAULT_MC_QUESTIONS));
-    approxBank = JSON.parse(JSON.stringify(DEFAULT_APPROX_QUESTIONS));
+    mcBank = structuredClone(data?.multipleChoice || []);
+    approxBank = structuredClone(data?.approximations || []);
     usedMcIndices.clear();
     usedApproxIndices.clear();
-    saveBanksToStorage();
+    try {
+        localStorage.removeItem(STORAGE_KEYS.mc);
+        localStorage.removeItem(STORAGE_KEYS.approx);
+    } catch (e) {
+        // Ignorar errores de almacenamiento
+    }
     renderModalQuestionsList();
     updateBankSummary();
-    showToast('Banco original restaurado.', 'info');
+    showToast('Banco original restaurado desde bd.json.', 'info');
 }
 
 function deleteMCQuestion(idx) {
@@ -1369,7 +1337,7 @@ function renderModalQuestionsList() {
 }
 
 /* ==========================================================================
-11. ANIMACIÓN DE CONFETI EN CANVAS PARA EL GANADOR
+10. ANIMACIÓN DE CONFETI EN CANVAS PARA EL GANADOR
    ========================================================================== */
 let confettiAnimId = null;
 
@@ -1423,3 +1391,41 @@ function stopConfetti() {
     const canvas = document.getElementById('confetti-canvas');
     if (canvas) canvas.classList.add('hidden');
 }
+
+/* ==========================================================================
+11. EXPOSICIÓN GLOBAL PARA EVENTOS DEL DOM
+   ========================================================================== */
+Object.assign(window, {
+    toggleSound,
+    openQuestionModal,
+    closeQuestionModal,
+    switchModalTab,
+    confirmResetModal,
+    closeConfirmReset,
+    resetToSetup,
+    clearAllDefenders,
+    updateSetupDefender,
+    updateConfigPreview,
+    startGame,
+    skipQuestion,
+    selectOption,
+    revealCurrentAnswer,
+    handleAnswer,
+    updateLiveDefender,
+    nextTurnOrEvaluate,
+    resolveTiebreaker,
+    finishStepTransition,
+    updateNextRoundDefender,
+    proceedToNextStep,
+    updateFinalistDefender,
+    selectFinalOption,
+    revealFinalAnswer,
+    handleFinalAnswer,
+    advanceFinalTurn,
+    replayWithSamePlayers,
+    addCustomMCQuestion,
+    addCustomApproxQuestion,
+    importBulkQuestions,
+    restoreDefaultQuestions,
+    deleteMCQuestion
+});
