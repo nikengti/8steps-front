@@ -86,6 +86,8 @@ const STORAGE_KEYS = {
     approx: 'eightSteps_approxBank_v1'
 };
 
+const POINTS_PER_CORRECT = 5;
+
 let STEP_CATEGORIES = {};
 let mcBank = [];
 let approxBank = [];
@@ -205,7 +207,7 @@ function renderSetupClasses() {
                 </div>
                 <div>
                     <p class="font-extrabold text-white text-sm sm:text-base">${escapeHtml(cls.name)}</p>
-                    <p class="text-[11px] text-slate-400">Clase participante</p>
+                    <p class="text-[11px] text-slate-400">Clase participante · ${POINTS_PER_CORRECT} pts por acierto</p>
                 </div>
             </div>
             <div class="sm:w-64">
@@ -264,6 +266,7 @@ function startGame() {
             color: c.color,
             defender: c.defender || '',
             step: initialStep,
+            points: 0,
             eliminated: false,
             eliminatedAtStep: null,
             stepScore: 0,
@@ -339,7 +342,7 @@ function renderStaircase() {
             <div class="flex flex-wrap gap-1.5 min-h-[24px] items-center pl-8">
                 ${playersHere.length > 0 ? playersHere.map(p => `
                     <span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[11px] font-extrabold text-slate-950 shadow-sm" style="background:${p.color}">
-                        <i class="fa-solid fa-users text-[9px]"></i> ${escapeHtml(p.name)} · Esc.${p.step}${p.defender ? ` (${escapeHtml(p.defender)})` : ''}
+                        <i class="fa-solid fa-users text-[9px]"></i> ${escapeHtml(p.name)} · ${p.points} pts${p.defender ? ` (${escapeHtml(p.defender)})` : ''}
                     </span>
                 `).join('') : `<span class="text-[10px] text-slate-600 italic">—</span>`}
             </div>
@@ -355,7 +358,7 @@ function renderStaircase() {
         elimBox.classList.remove('hidden');
         elimList.innerHTML = eliminated.map(p => `
             <span class="px-2 py-0.5 rounded-md bg-slate-950 border border-rose-500/30 text-slate-400 text-[11px] line-through">
-                ${escapeHtml(p.name)} (Esc. ${p.eliminatedAtStep})
+                ${escapeHtml(p.name)} (${p.points} pts · Esc. ${p.eliminatedAtStep})
             </span>
         `).join('');
     } else {
@@ -387,10 +390,10 @@ function startStepRound(step) {
 
     document.getElementById('header-status-text').textContent = `Ronda ${gameState.roundNumber} · ${category}`;
     document.getElementById('round-step-badge').textContent = `Ronda ${gameState.roundNumber} · Ref. Esc. ${step}`;
-    document.getElementById('round-category-badge').textContent = `Categoría: ${category}`;
+    document.getElementById('round-category-badge').textContent = `Categoría según escalón de cada clase`;
     document.getElementById('round-instruction').innerHTML = isCutRound
-        ? `Corte de finalistas (Escalón 2): <strong class="text-cyan-300">${activePlayers.length}</strong> clases en juego. Las <strong class="text-emerald-400">2 mejores</strong> pasan a la Gran Final (Escalón 1).`
-        : `Movimiento libre en escalera: si acertás subís 1 escalón; si fallás todo, retrocedés 1 escalón (sin bajar del Escalón 8) y te vuelven a preguntar en la próxima ronda.`;
+        ? `Corte de finalistas (Escalón 2): <strong class="text-cyan-300">${activePlayers.length}</strong> clases en juego. Cada acierto suma <strong class="text-amber-300">+${POINTS_PER_CORRECT} pts</strong>; las <strong class="text-emerald-400">2 mejores</strong> pasan a la Gran Final.`
+        : `Cada acierto suma <strong class="text-amber-300">+${POINTS_PER_CORRECT} pts</strong> (error = 0 pts) y sube 1 escalón. En escalones 1 al 3, si no acertás te quedás; a partir del Escalón 4, si errás todo retrocedés 1 escalón (sin bajar del 8) y perdés los puntos del escalón.`;
 
     renderStaircase();
     renderStepScoreboard();
@@ -439,14 +442,17 @@ function loadCurrentTurnQuestion() {
 
     const currentPlayerId = gameState.turnQueue[gameState.turnIndex];
     const player = gameState.players.find(p => p.id === currentPlayerId);
-    const preferredCat = STEP_CATEGORIES[player.step] || STEP_CATEGORIES[gameState.currentStep] || "Cultura General";
+    // Siempre usa la categoría asignada al escalón actual de la clase que responde
+    const playerStepCategory = STEP_CATEGORIES[player.step] || "Cultura General";
 
-    gameState.currentQuestion = getNextMCQuestion(preferredCat);
+    gameState.currentQuestion = getNextMCQuestion(playerStepCategory);
+
+    document.getElementById('round-category-badge').textContent = `Categoría (Esc. ${player.step}): ${gameState.currentQuestion.cat}`;
 
     const avatar = document.getElementById('current-player-avatar');
     avatar.style.background = player.color;
     avatar.textContent = player.name.charAt(0).toUpperCase();
-    document.getElementById('current-player-name').textContent = `${player.name} (Esc. ${player.step})`;
+    document.getElementById('current-player-name').textContent = `${player.name} (Esc. ${player.step} · ${player.points} pts)`;
     document.getElementById('current-defender-label').textContent = `Defiende: ${getDefenderText(player)}`;
 
     document.getElementById('question-counter-label').textContent =
@@ -532,13 +538,15 @@ function handleAnswer(isCorrect) {
 
     if (isCorrect) {
         player.stepScore += 1;
+        player.points += POINTS_PER_CORRECT;
         SFX.correct();
-        showToast(`¡Correcto para ${player.name}! (+1)`, 'success');
+        showToast(`¡Correcto para ${player.name}! (+${POINTS_PER_CORRECT} pts · Total: ${player.points} pts)`, 'success');
     } else {
         SFX.wrong();
-        showToast(`Incorrecto para ${player.name}`, 'error');
+        showToast(`Incorrecto para ${player.name} (0 pts · Total: ${player.points} pts)`, 'error');
     }
 
+    renderStaircase();
     renderStepScoreboard();
 
     document.getElementById('btn-manual-correct').disabled = true;
@@ -564,15 +572,20 @@ function renderStepScoreboard() {
 
     board.innerHTML = activePlayers.map(p => {
         const isTurn = p.id === currentId && !gameState.questionAnswered;
+        const catLabel = STEP_CATEGORIES[p.step] || 'Cultura General';
         return `
         <div class="px-3 py-2.5 rounded-xl border ${isTurn ? 'bg-indigo-950 border-amber-400' : 'bg-slate-900 border-slate-800'} space-y-1.5">
-            <div class="flex items-center justify-between">
+            <div class="flex items-center justify-between gap-2">
                 <div class="flex items-center gap-2 min-w-0">
                     <span class="w-2.5 h-2.5 rounded-full flex-shrink-0" style="background:${p.color}"></span>
                     <span class="text-xs font-extrabold text-slate-100 truncate">${escapeHtml(p.name)} <span class="text-cyan-400">(Esc.${p.step})</span></span>
                 </div>
-                <span class="font-orbitron font-black text-sm text-cyan-300 ml-2">${p.stepScore}</span>
+                <div class="flex items-center gap-2 flex-shrink-0">
+                    <span class="text-[11px] font-bold text-slate-400">${p.stepScore} ac.</span>
+                    <span class="px-2 py-0.5 rounded-md bg-amber-400/15 border border-amber-400/40 font-orbitron font-black text-xs text-amber-300">${p.points} pts</span>
+                </div>
             </div>
+            <p class="text-[10px] text-slate-400 truncate">Tema Esc. ${p.step}: <span class="text-cyan-200 font-semibold">${escapeHtml(catLabel)}</span></p>
             <input type="text" value="${escapeHtml(p.defender)}" maxlength="28"
                 placeholder="Quién defiende ahora..."
                 oninput="updateLiveDefender('${p.id}', this.value)"
@@ -598,33 +611,43 @@ function evaluateStepResults() {
     const activePlayers = gameState.players.filter(p => !p.eliminated);
     const leaderStep = Math.min(...activePlayers.map(p => p.step));
 
-    // Hasta el Escalón 3 se mueve libremente (sube, retrocede o queda en Esc. 8);
-    // al llegar o pasar por el Escalón 2 con más de 2 clases activas se define el corte de finalistas.
+    // Al llegar o pasar por el Escalón 2 con más de 2 clases activas se define el corte de finalistas.
     const isFinalistsCutRound = leaderStep <= 2 && activePlayers.length > 2;
 
     if (!isFinalistsCutRound) {
         const movedPlayers = activePlayers.map(p => {
             const prevStep = p.step;
+            const roundPoints = p.stepScore * POINTS_PER_CORRECT;
+
             if (p.stepScore > 0) {
                 p.step = Math.max(1, p.step - 1);
                 p.lastMove = `Subió a Esc. ${p.step}`;
-            } else if (prevStep >= 8) {
-                p.step = 8;
-                p.lastMove = `Se quedó en Esc. 8 (base)`;
+            } else if (prevStep >= 4) {
+                // A partir del Escalón 4 (4 al 8), errar todo retrocede 1 escalón (tope en 8)
+                if (prevStep >= 8) {
+                    p.step = 8;
+                    p.points = Math.max(0, p.points - roundPoints);
+                    p.lastMove = `Se quedó en Esc. 8 (base)`;
+                } else {
+                    p.step = Math.min(8, prevStep + 1);
+                    p.points = Math.max(0, p.points - roundPoints);
+                    p.lastMove = `Retrocedió a Esc. ${p.step}`;
+                }
             } else {
-                p.step = Math.min(8, p.step + 1);
-                p.lastMove = `Retrocedió a Esc. ${p.step}`;
+                // Escalones 1 al 3: si no acierta, se queda en ese escalón
+                p.step = prevStep;
+                p.lastMove = `Se quedó en Esc. ${p.step}`;
             }
             return p;
         });
 
-        const ordered = [...movedPlayers].sort((a, b) => (a.step - b.step) || (b.stepScore - a.stepScore));
+        const ordered = [...movedPlayers].sort((a, b) => (b.points - a.points) || (a.step - b.step));
         applyStepOutcome(ordered, []);
         return;
     }
 
     // Corte en Escalón 2: pasan las 2 clases mejor posicionadas (menor escalón, luego mayor puntaje)
-    const sorted = [...activePlayers].sort((a, b) => (a.step - b.step) || (b.stepScore - a.stepScore));
+    const sorted = [...activePlayers].sort((a, b) => (a.step - b.step) || (b.stepScore - a.stepScore) || (b.points - a.points));
     const spotsToPromote = 2;
 
     const cutoffPlayer = sorted[spotsToPromote - 1];
@@ -684,7 +707,7 @@ function startTiebreaker(guaranteedPromoted, tiedPlayers, spotsAvailable) {
                 </div>
                 <span id="approx-diff-${p.id}" class="text-xs font-bold"></span>
             </div>
-            <p class="text-[11px] text-cyan-300">Defiende: ${escapeHtml(getDefenderText(p))}</p>
+            <p class="text-[11px] text-cyan-300">Defiende: ${escapeHtml(getDefenderText(p))} · ${p.points} pts</p>
             <input type="number" step="any" id="approx-input-${p.id}" placeholder="Ingresá un número..."
                 class="w-full bg-slate-900 border border-slate-700 focus:border-amber-400 rounded-xl px-3.5 py-2.5 text-lg font-orbitron font-bold text-amber-300 outline-none">
         </div>
@@ -746,6 +769,38 @@ function finishStepTransition() {
     }
 }
 
+function renderRoundStandingsHighlight() {
+    const container = document.getElementById('summary-standings-list');
+    if (!container) return;
+
+    const ranked = [...gameState.players].sort((a, b) => {
+        if (a.eliminated !== b.eliminated) return a.eliminated ? 1 : -1;
+        return (b.points - a.points) || (a.step - b.step);
+    });
+
+    const medals = ['1.º', '2.º', '3.º'];
+
+    container.innerHTML = ranked.map((p, idx) => {
+        const posLabel = medals[idx] || `${idx + 1}.º`;
+        const isLeader = idx === 0 && !p.eliminated;
+        return `
+        <div class="flex items-center justify-between gap-3 px-3.5 py-2.5 rounded-xl border ${isLeader ? 'bg-amber-950/35 border-amber-400/70' : 'bg-slate-900/90 border-slate-800'} ${p.eliminated ? 'opacity-65' : ''}">
+            <div class="flex items-center gap-2.5 min-w-0">
+                <span class="font-orbitron font-black text-xs px-2 py-0.5 rounded bg-slate-950 text-amber-300 border border-amber-400/30">${posLabel}</span>
+                <span class="w-3 h-3 rounded-full flex-shrink-0" style="background:${p.color}"></span>
+                <div class="truncate">
+                    <span class="font-extrabold text-sm text-white">${escapeHtml(p.name)}</span>
+                    <span class="text-[11px] text-slate-400 ml-2">${p.eliminated ? `Eliminada (Esc. ${p.eliminatedAtStep})` : `Esc. ${p.step} · ${escapeHtml(p.lastMove || '')}`}</span>
+                </div>
+            </div>
+            <div class="text-right flex-shrink-0">
+                <span class="font-orbitron font-black text-base text-amber-300">${p.points} pts</span>
+                <span class="block text-[10px] text-cyan-300">+${p.stepScore * POINTS_PER_CORRECT} pts en ronda</span>
+            </div>
+        </div>`;
+    }).join('');
+}
+
 function applyStepOutcome(promotedPlayers, eliminatedList) {
     const elimArray = Array.isArray(eliminatedList) ? eliminatedList : (eliminatedList ? [eliminatedList] : []);
 
@@ -773,11 +828,13 @@ function applyStepOutcome(promotedPlayers, eliminatedList) {
 
     if (elimArray.length === 0) {
         document.getElementById('summary-title').textContent =
-            `Fin de la Ronda ${gameState.roundNumber} · Posiciones Actuales`;
+            `Fin de la Ronda ${gameState.roundNumber} · Puntajes y Posiciones`;
     } else {
         document.getElementById('summary-title').textContent =
             '¡Tenemos a las 2 Clases Finalistas para el Escalón 1!';
     }
+
+    renderRoundStandingsHighlight();
 
     document.getElementById('summary-promoted-list').innerHTML = promotedPlayers.map(p => `
         <div class="flex items-center justify-between bg-slate-950/80 px-3 py-2 rounded-xl border border-emerald-500/30">
@@ -785,7 +842,7 @@ function applyStepOutcome(promotedPlayers, eliminatedList) {
                 <span class="w-3 h-3 rounded-full" style="background:${p.color}"></span>
                 <span class="font-bold text-white text-sm">${escapeHtml(p.name)}</span>
             </div>
-            <span class="text-xs font-bold text-emerald-300">${escapeHtml(p.lastMove || `Esc. ${p.step}`)} (${p.stepScore} ac.)</span>
+            <span class="text-xs font-bold text-emerald-300">${escapeHtml(p.lastMove || `Esc. ${p.step}`)} · ${p.points} pts</span>
         </div>
     `).join('');
 
@@ -797,7 +854,7 @@ function applyStepOutcome(promotedPlayers, eliminatedList) {
                     <span class="w-3 h-3 rounded-full" style="background:${elimPlayer.color}"></span>
                     <span class="font-bold text-rose-200 text-sm">${escapeHtml(elimPlayer.name)}</span>
                 </div>
-                <span class="text-xs font-bold text-rose-400">Queda afuera en Escalón 2 (${elimPlayer.stepScore} ac.)</span>
+                <span class="text-xs font-bold text-rose-400">Queda afuera en Escalón 2 (${elimPlayer.points} pts)</span>
             </div>
         `).join('') + `<p class="text-xs text-slate-400 pt-1">¡Gracias por participar en Los 8 Escalones!</p>`;
     } else {
@@ -811,7 +868,7 @@ function applyStepOutcome(promotedPlayers, eliminatedList) {
         defendersInputs.innerHTML = promotedPlayers.map(p => `
             <div class="bg-slate-900 border border-slate-800 rounded-xl p-2.5 space-y-1">
                 <label class="text-xs font-bold flex items-center gap-2" style="color:${p.color}">
-                    <span>${escapeHtml(p.name)} (Esc. ${p.step})</span>
+                    <span>${escapeHtml(p.name)} (Esc. ${p.step} · ${p.points} pts)</span>
                 </label>
                 <input type="text" value="${escapeHtml(p.defender)}" maxlength="28"
                     placeholder="Rotar representante para la próxima ronda..."
@@ -835,7 +892,6 @@ function updateNextRoundDefender(playerId, value) {
 function proceedToNextStep() {
     gameState.roundNumber += 1;
 
-    // Rotar nombres en cada ronda
     gameState.players.forEach(p => {
         if (!p.eliminated) {
             p.defender = '';
@@ -907,7 +963,7 @@ function renderFinalBoard() {
         av.style.background = p.color;
         av.textContent = p.name.charAt(0).toUpperCase();
 
-        document.getElementById(`finalist-name-${i}`).textContent = p.name;
+        document.getElementById(`finalist-name-${i}`).textContent = `${p.name} · ${p.points} pts`;
         document.getElementById(`finalist-defender-${i}`).textContent = `Defiende: ${getDefenderText(p)}`;
         const greens = p.finalLights.filter(Boolean).length;
         document.getElementById(`finalist-score-${i}`).textContent = greens;
@@ -1024,11 +1080,12 @@ function handleFinalAnswer(isCorrect) {
     player.finalLights.push(isCorrect);
 
     if (isCorrect) {
+        player.points += POINTS_PER_CORRECT;
         SFX.correct();
-        showToast(`¡LUZ VERDE para ${player.name}!`, 'success');
+        showToast(`¡LUZ VERDE para ${player.name}! (+${POINTS_PER_CORRECT} pts · ${player.points} pts)`, 'success');
     } else {
         SFX.wrong();
-        showToast(`LUZ ROJA para ${player.name}`, 'error');
+        showToast(`LUZ ROJA para ${player.name} (0 pts · ${player.points} pts)`, 'error');
     }
 
     renderFinalBoard();
@@ -1088,8 +1145,8 @@ function declareWinner(winner, runnerUp) {
     document.getElementById('screen-winner').classList.remove('hidden');
     document.getElementById('header-status-text').textContent = '¡CLASE GANADORA!';
 
-    document.getElementById('winner-name-display').textContent = winner.name.toUpperCase();
-    document.getElementById('runner-up-display').textContent = `${runnerUp.name} (${runnerUp.finalLights.filter(Boolean).length} luces verdes)`;
+    document.getElementById('winner-name-display').textContent = `${winner.name.toUpperCase()} · ${winner.points} PTS`;
+    document.getElementById('runner-up-display').textContent = `${runnerUp.name} (${runnerUp.points} pts · ${runnerUp.finalLights.filter(Boolean).length} luces verdes)`;
 
     launchConfetti();
 }
