@@ -393,7 +393,7 @@ function startStepRound(step) {
     document.getElementById('round-category-badge').textContent = `Categoría según escalón de cada clase`;
     document.getElementById('round-instruction').innerHTML = isCutRound
         ? `Corte de finalistas (Escalón 2): <strong class="text-cyan-300">${activePlayers.length}</strong> clases en juego. Cada acierto suma <strong class="text-amber-300">+${POINTS_PER_CORRECT} pts</strong>; las <strong class="text-emerald-400">2 mejores</strong> pasan a la Gran Final.`
-        : `Cada acierto suma <strong class="text-amber-300">+${POINTS_PER_CORRECT} pts</strong> (error = 0 pts) y sube 1 escalón. En escalones 1 al 3, si no acertás te quedás; a partir del Escalón 4, si errás todo retrocedés 1 escalón (sin bajar del 8) y perdés los puntos del escalón.`;
+        : `Cada acierto suma <strong class="text-amber-300">+${POINTS_PER_CORRECT} pts</strong> (error = 0 pts) y sube 1 escalón. En escalones 8 al 5, si no acertás te quedás; a partir del Escalón 4 hacia arriba (4 al 1), si errás todo retrocedés 1 escalón y perdés los puntos del escalón.`;
 
     renderStaircase();
     renderStepScoreboard();
@@ -622,19 +622,13 @@ function evaluateStepResults() {
             if (p.stepScore > 0) {
                 p.step = Math.max(1, p.step - 1);
                 p.lastMove = `Subió a Esc. ${p.step}`;
-            } else if (prevStep >= 4) {
-                // A partir del Escalón 4 (4 al 8), errar todo retrocede 1 escalón (tope en 8)
-                if (prevStep >= 8) {
-                    p.step = 8;
-                    p.points = Math.max(0, p.points - roundPoints);
-                    p.lastMove = `Se quedó en Esc. 8 (base)`;
-                } else {
-                    p.step = Math.min(8, prevStep + 1);
-                    p.points = Math.max(0, p.points - roundPoints);
-                    p.lastMove = `Retrocedió a Esc. ${p.step}`;
-                }
+            } else if (prevStep <= 4) {
+                // A partir del Escalón 4 hacia arriba (4, 3, 2, 1), errar todo retrocede 1 escalón
+                p.step = Math.min(8, prevStep + 1);
+                p.points = Math.max(0, p.points - roundPoints);
+                p.lastMove = `Retrocedió a Esc. ${p.step}`;
             } else {
-                // Escalones 1 al 3: si no acierta, se queda en ese escalón
+                // Escalones 8 al 5: si no acierta, se queda en ese escalón
                 p.step = prevStep;
                 p.lastMove = `Se quedó en Esc. ${p.step}`;
             }
