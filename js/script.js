@@ -1,4 +1,10 @@
-import { data } from "./getData.js";
+import {
+    data,
+    loadApi,
+    createQuestionApi,
+    bulkCreateQuestionsApi,
+    deleteQuestionApi
+} from "./getData.js";
 
 /* ==========================================================================
 1. SISTEMA DE SONIDO SINTETIZADO (WEB AUDIO API - SIN ARCHIVOS EXTERNOS)
@@ -79,13 +85,8 @@ const SFX = {
 };
 
 /* ==========================================================================
-2. BANCO DESDE BD.JSON Y ESTADO GLOBAL
+2. BANCO DESDE MONGODB Y ESTADO GLOBAL
    ========================================================================== */
-const STORAGE_KEYS = {
-    mc: 'eightSteps_mcBank_v1',
-    approx: 'eightSteps_approxBank_v1'
-};
-
 const POINTS_PER_CORRECT = 5;
 
 let STEP_CATEGORIES = {};
@@ -120,33 +121,16 @@ let gameState = {
     timeLeft: 0
 };
 
-function saveBanksToStorage() {
-    try {
-        localStorage.setItem(STORAGE_KEYS.mc, JSON.stringify(mcBank));
-        localStorage.setItem(STORAGE_KEYS.approx, JSON.stringify(approxBank));
-    } catch (e) {
-        // Ignorar errores de almacenamiento
-    }
-}
-
 export function initGameApp() {
     if (!data) {
-        showToast('No se pudo cargar data/bd.json. Verificá la ruta o el servidor local.', 'error');
+        showToast('No se pudo conectar con el backend. Verificá que el servidor esté activo.', 'error');
         return;
     }
 
     STEP_CATEGORIES = { ...(data.stepCategories || {}) };
     setupClasses = (data.classes || []).map(c => ({ ...c, defender: '' }));
-
-    try {
-        const savedMc = localStorage.getItem(STORAGE_KEYS.mc);
-        const savedApprox = localStorage.getItem(STORAGE_KEYS.approx);
-        mcBank = savedMc ? JSON.parse(savedMc) : structuredClone(data.multipleChoice || []);
-        approxBank = savedApprox ? JSON.parse(savedApprox) : structuredClone(data.approximations || []);
-    } catch (e) {
-        mcBank = structuredClone(data.multipleChoice || []);
-        approxBank = structuredClone(data.approximations || []);
-    }
+    mcBank = structuredClone(data.multipleChoice || []);
+    approxBank = structuredClone(data.approximations || []);
 
     usedMcIndices.clear();
     usedApproxIndices.clear();
@@ -1227,7 +1211,7 @@ function escapeHtml(str) {
 }
 
 /* ==========================================================================
-9. GESTIÓN Y EDICIÓN DEL BANCO DE PREGUNTAS
+9. GESTIÓN Y EDICIÓN DEL BANCO DE PREGUNTAS (MONGODB)
    ========================================================================== */
 function openQuestionModal() {
     document.getElementById('question-modal').classList.remove('hidden');
@@ -1255,7 +1239,7 @@ function switchModalTab(tab) {
     if (tab === 'bulk-import') renderModalQuestionsList();
 }
 
-function addCustomMCQuestion() {
+async function addCustomMCQuestion() {
     const cat = document.getElementById('new-mc-cat').value;
     const correctIdx = parseInt(document.getElementById('new-mc-correct').value, 10);
     const q = document.getElementById('new-mc-q').value.trim();
@@ -1271,18 +1255,35 @@ function addCustomMCQuestion() {
         return;
     }
 
-    mcBank.unshift({ cat, q, opts, ans: correctIdx });
-    usedMcIndices.clear();
-    saveBanksToStorage();
+    try {
+        const created = await createQuestionApi({
+            type: 'mc',
+            cat,
+            q,
+            opts,
+            ans: correctIdx
+        });
 
-    document.getElementById('new-mc-q').value = '';
-    for (let i = 0; i < 4; i++) document.getElementById(`new-mc-opt${i}`).value = '';
+        mcBank.unshift({
+            id: created.id,
+            cat: created.cat,
+            q: created.q,
+            opts: created.opts,
+            ans: created.ans
+        });
+        usedMcIndices.clear();
 
-    updateBankSummary();
-    showToast('¡Pregunta agregada al banco!', 'success');
+        document.getElementById('new-mc-q').value = '';
+        for (let i = 0; i < 4; i++) document.getElementById(`new-mc-opt${i}`).value = '';
+
+        updateBankSummary();
+        showToast('¡Pregunta guardada en MongoDB!', 'success');
+    } catch (err) {
+        showToast(err.message, 'error');
+    }
 }
 
-function addCustomApproxQuestion() {
+async function addCustomApproxQuestion() {
     const q = document.getElementById('new-approx-q').value.trim();
     const ans = parseFloat(document.getElementById('new-approx-ans').value);
     const unit = document.getElementById('new-approx-unit').value.trim();
@@ -1292,82 +1293,114 @@ function addCustomApproxQuestion() {
         return;
     }
 
-    approxBank.unshift({ q, ans, unit: unit || `Valor exacto: ${ans}` });
-    usedApproxIndices.clear();
-    saveBanksToStorage();
+    try {
+        const created = await createQuestionApi({
+            type: 'approx',
+            q,
+            ans,
+            unit: unit || `Valor exacto: ${ans}`
+        });
 
-    document.getElementById('new-approx-q').value = '';
-    document.getElementById('new-approx-ans').value = '';
-    document.getElementById('new-approx-unit').value = '';
+        approxBank.unshift({
+            id: created.id,
+            q: created.q,
+            ans: created.ans,
+            unit: created.unit
+        });
+        usedApproxIndices.clear();
 
-    updateBankSummary();
-    showToast('¡Pregunta de aproximación agregada!', 'success');
+        document.getElementById('new-approx-q').value = '';
+        document.getElementById('new-approx-ans').value = '';
+        document.getElementById('new-approx-unit').value = '';
+
+        updateBankSummary();
+        showToast('¡Pregunta de aproximación guardada en MongoDB!', 'success');
+    } catch (err) {
+        showToast(err.message, 'error');
+    }
 }
 
-function importBulkQuestions() {
+async function importBulkQuestions() {
     const raw = document.getElementById('bulk-import-text').value.trim();
     if (!raw) {
         showToast('Pegá al menos una línea con el formato indicado.', 'warning');
         return;
     }
 
-    const lines = raw.split('\n');
-    let added = 0;
-
-    lines.forEach(line => {
+    const items = [];
+    raw.split('\n').forEach(line => {
         const parts = line.split('|').map(s => s.trim());
         if (parts.length >= 6) {
             const [cat, q, correctOpt, opt2, opt3, opt4] = parts;
             if (q && correctOpt && opt2 && opt3 && opt4) {
-                mcBank.unshift({
+                items.push({
                     cat: cat || 'Cultura General',
                     q,
                     opts: [correctOpt, opt2, opt3, opt4],
                     ans: 0
                 });
-                added++;
             }
         }
     });
 
-    if (added > 0) {
+    if (items.length === 0) {
+        showToast('No se detectaron líneas válidas. Verificá los separadores "|".', 'error');
+        return;
+    }
+
+    try {
+        const res = await bulkCreateQuestionsApi(items);
+        const freshData = await loadApi();
+        mcBank = structuredClone(freshData.multipleChoice || []);
         usedMcIndices.clear();
-        saveBanksToStorage();
+
         document.getElementById('bulk-import-text').value = '';
         renderModalQuestionsList();
         updateBankSummary();
-        showToast(`Se importaron ${added} preguntas correctamente.`, 'success');
-    } else {
-        showToast('No se detectaron líneas válidas. Verificá los separadores "|".', 'error');
+        showToast(`Se importaron ${res.inserted} preguntas en MongoDB.`, 'success');
+    } catch (err) {
+        showToast(err.message, 'error');
     }
 }
 
-function restoreDefaultQuestions() {
-    mcBank = structuredClone(data?.multipleChoice || []);
-    approxBank = structuredClone(data?.approximations || []);
-    usedMcIndices.clear();
-    usedApproxIndices.clear();
+async function restoreDefaultQuestions() {
     try {
-        localStorage.removeItem(STORAGE_KEYS.mc);
-        localStorage.removeItem(STORAGE_KEYS.approx);
-    } catch (e) {
-        // Ignorar errores de almacenamiento
+        const freshData = await loadApi();
+        STEP_CATEGORIES = { ...(freshData.stepCategories || {}) };
+        mcBank = structuredClone(freshData.multipleChoice || []);
+        approxBank = structuredClone(freshData.approximations || []);
+        usedMcIndices.clear();
+        usedApproxIndices.clear();
+
+        renderModalQuestionsList();
+        updateBankSummary();
+        showToast('Banco sincronizado desde MongoDB.', 'info');
+    } catch (err) {
+        showToast(err.message, 'error');
     }
-    renderModalQuestionsList();
-    updateBankSummary();
-    showToast('Banco original restaurado desde bd.json.', 'info');
 }
 
-function deleteMCQuestion(idx) {
+async function deleteMCQuestion(idx) {
     if (mcBank.length <= 5) {
         showToast('Debe haber al menos 5 preguntas en el banco.', 'warning');
         return;
     }
-    mcBank.splice(idx, 1);
-    usedMcIndices.clear();
-    saveBanksToStorage();
-    renderModalQuestionsList();
-    updateBankSummary();
+
+    const target = mcBank[idx];
+    if (!target) return;
+
+    try {
+        if (target.id) {
+            await deleteQuestionApi(target.id);
+        }
+        mcBank.splice(idx, 1);
+        usedMcIndices.clear();
+        renderModalQuestionsList();
+        updateBankSummary();
+        showToast('Pregunta eliminada de MongoDB.', 'info');
+    } catch (err) {
+        showToast(err.message, 'error');
+    }
 }
 
 function renderModalQuestionsList() {
