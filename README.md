@@ -30,8 +30,8 @@ Aplicación web interactiva inspirada en el formato televisivo **Los 8 Escalones
 
 ```text
 8steps-front/
-├── data/
-│   └── bd.json           # Respaldo local de clases y preguntas (fallback automático)
+├── docs/
+│   └── reglas-los-8-escalones.md        # reglamento del juego
 ├── js/
 │   ├── getData.js        # Cliente HTTP hacia la API de Render, manejo de PIN y fallback local
 │   ├── index.js          # Inicialización de la aplicación y arranque del flujo de datos
