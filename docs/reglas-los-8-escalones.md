@@ -51,17 +51,8 @@ La clase sube **1 escalón**, sin poder pasar del Escalón 1. Conserva los punto
 
 ### Caso 2: no acierta ninguna pregunta
 
-**En los Escalones 8, 7, 6 y 5**
-
-- Permanece en el mismo escalón.
-- No pierde puntos acumulados anteriormente.
-- No gana puntos de esa ronda.
-
-**En los Escalones 4, 3, 2 y 1**
-
-- Retrocede 1 escalón.
-- 4 pasa a 5, 3 pasa a 4, 2 pasa a 3 y 1 pasa a 2.
-- No pierde puntos acumulados porque no hubo respuestas correctas en la ronda.
+- Permanece en el mismo escalón, sin importar en cuál se encuentre.
+- No gana puntos en esa ronda ni pierde puntos acumulados anteriormente.
 
 ## 4. Corte hacia la Final
 
