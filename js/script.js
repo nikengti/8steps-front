@@ -277,19 +277,23 @@ function startGame() {
 
     gameState = {
         active: true,
-        players: setupClasses.map(c => ({
-            id: c.id,
-            name: c.name,
-            color: c.color,
-            defender: c.defender || '',
-            step: initialStep,
-            points: 0,
-            eliminated: false,
-            eliminatedAtStep: null,
-            stepScore: 0,
-            lastMove: 'inicio',
-            finalLights: []
-        })),
+        players: setupClasses.map(c => {
+            const accumulatedPoints = Number(c.puntAcumulado);
+            return {
+                id: c.id,
+                name: c.name,
+                color: c.color,
+                defender: c.defender || '',
+                accumulatedPoints: Number.isFinite(accumulatedPoints) ? accumulatedPoints : 0,
+                step: initialStep,
+                points: 0,
+                eliminated: false,
+                eliminatedAtStep: null,
+                stepScore: 0,
+                lastMove: 'inicio',
+                finalLights: []
+            };
+        }),
         currentStep: initialStep,
         roundNumber: 1,
         questionsPerPlayer: qPerStep,
@@ -1145,6 +1149,22 @@ function declareWinner(winner, runnerUp) {
 
     document.getElementById('winner-name-display').textContent = `${winner.name.toUpperCase()} · ${winner.points} PTS`;
     document.getElementById('runner-up-display').textContent = `${runnerUp.name} (${runnerUp.points} pts · ${runnerUp.finalLights.filter(Boolean).length} luces verdes)`;
+
+    const annualScores = [...gameState.players]
+        .map(player => ({
+            ...player,
+            annualPoints: player.accumulatedPoints + player.points
+        }))
+        .sort((a, b) => b.annualPoints - a.annualPoints);
+    document.getElementById('annual-scoreboard').innerHTML = annualScores.map(player => `
+        <li class="flex items-center justify-between gap-3 text-left">
+            <span class="font-bold text-slate-200">${escapeHtml(player.name)}</span>
+            <span class="text-right text-sm text-slate-400">
+                ${player.accumulatedPoints} + ${player.points} =
+                <strong class="font-orbitron text-amber-300">${player.annualPoints} pts</strong>
+            </span>
+        </li>
+    `).join('');
 
     launchConfetti();
 }

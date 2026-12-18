@@ -127,6 +127,8 @@ La final puede terminar antes de completar las 5 rondas si una clase supera mate
 - Gana la clase con más luces verdes.
 - Los puntos acumulados no reemplazan el resultado por luces verdes en la definición final.
 
+Al finalizar la partida, el tablero también muestra el puntaje anual de cada clase: los puntos acumulados de trimestres anteriores (`puntAcumulado`) más los puntos obtenidos en la partida actual.
+
 ### Empate en la Final
 
 Si ambas tienen la misma cantidad de luces verdes después de las 5 rondas, comienza **Muerte Súbita**:
