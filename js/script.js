@@ -182,6 +182,7 @@ function renderSetupClasses() {
     const container = document.getElementById('setup-players-list');
     const countLabel = document.getElementById('player-count-label');
     if (countLabel) countLabel.textContent = setupClasses.length;
+    renderSetupClassesSummary();
     if (!container) return;
 
     container.innerHTML = setupClasses.map((cls, idx) => `
@@ -203,6 +204,37 @@ function renderSetupClasses() {
             </div>
         </div>
     `).join('');
+}
+
+function renderSetupClassesSummary() {
+    const summary = document.getElementById('setup-classes-summary');
+    if (!summary) return;
+
+    summary.textContent = '';
+    if (setupClasses.length === 0) {
+        summary.textContent = 'No hay clases configuradas.';
+        return;
+    }
+
+    const isSingleClass = setupClasses.length === 1;
+    summary.appendChild(document.createTextNode(
+        `${isSingleClass ? 'Compite' : 'Compiten'} ${setupClasses.length} ${isSingleClass ? 'clase' : 'clases'} (`
+    ));
+
+    setupClasses.forEach((cls, idx) => {
+        if (idx > 0) {
+            summary.appendChild(document.createTextNode(
+                idx === setupClasses.length - 1 ? ' y ' : ', '
+            ));
+        }
+
+        const name = document.createElement('strong');
+        name.textContent = cls.name;
+        name.style.color = cls.color;
+        summary.appendChild(name);
+    });
+
+    summary.appendChild(document.createTextNode(').'));
 }
 
 function getDefenderText(player) {
