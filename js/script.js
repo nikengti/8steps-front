@@ -896,12 +896,6 @@ function updateNextRoundDefender(playerId, value) {
 function proceedToNextStep() {
     gameState.roundNumber += 1;
 
-    gameState.players.forEach(p => {
-        if (!p.eliminated) {
-            p.defender = '';
-        }
-    });
-
     const alive = gameState.players.filter(p => !p.eliminated);
 
     if (alive.length <= 2) {
