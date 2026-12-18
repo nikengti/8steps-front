@@ -137,6 +137,7 @@ export function initGameApp() {
 
     renderSetupClasses();
     updateBankSummary();
+    populateCategorySelect();
 }
 
 /* ==========================================================================
@@ -1213,7 +1214,30 @@ function escapeHtml(str) {
 /* ==========================================================================
 9. GESTIÓN Y EDICIÓN DEL BANCO DE PREGUNTAS (MONGODB)
    ========================================================================== */
+function populateCategorySelect() {
+    const select = document.getElementById('new-mc-cat');
+    if (!select) return;
+
+    const categories = [...new Set(
+        Object.entries(STEP_CATEGORIES)
+            .filter(([step, cat]) => Number(step) > 1 && cat && cat.toLowerCase() !== 'gran final')
+            .map(([, cat]) => cat)
+    )];
+
+    if (categories.length === 0) return;
+
+    const currentValue = select.value;
+    select.innerHTML = categories
+        .map(cat => `<option value="${escapeHtml(cat)}">${escapeHtml(cat)}</option>`)
+        .join('');
+
+    if (categories.includes(currentValue)) {
+        select.value = currentValue;
+    }
+}
+
 function openQuestionModal() {
+    populateCategorySelect();
     document.getElementById('question-modal').classList.remove('hidden');
     renderModalQuestionsList();
 }
@@ -1374,6 +1398,7 @@ async function restoreDefaultQuestions() {
 
         renderModalQuestionsList();
         updateBankSummary();
+        populateCategorySelect();
         showToast('Banco sincronizado desde MongoDB.', 'info');
     } catch (err) {
         showToast(err.message, 'error');
