@@ -500,7 +500,10 @@ function loadCurrentTurnQuestion() {
             <span class="font-semibold text-sm sm:text-base text-slate-100">${escapeHtml(optText)}</span>
         </button>
     `).join('');
-    optionsGrid.innerHTML = '';
+    optionsGrid.innerHTML = optionsHtml;
+    optionsGrid.classList.add('invisible');
+    const hostControlsBar = document.getElementById('host-controls-bar');
+    hostControlsBar.classList.add('invisible');
     document.getElementById('question-reading-status').classList.remove('hidden');
 
     document.getElementById('btn-next-turn').classList.add('hidden');
@@ -509,7 +512,8 @@ function loadCurrentTurnQuestion() {
     document.getElementById('btn-manual-wrong').disabled = true;
 
     startQuestionReadingCountdown('timer-wrapper', 'timer-label', 'timer-text', 'timer-bar', () => {
-        optionsGrid.innerHTML = optionsHtml;
+        optionsGrid.classList.remove('invisible');
+        hostControlsBar.classList.remove('invisible');
         document.getElementById('question-reading-status').classList.add('hidden');
         gameState.questionReady = true;
         document.getElementById('btn-reveal-answer').disabled = false;
@@ -1047,7 +1051,10 @@ function loadFinalQuestion() {
             <span class="font-semibold text-sm sm:text-base text-white">${escapeHtml(opt)}</span>
         </button>
     `).join('');
-    finalOptionsGrid.innerHTML = '';
+    finalOptionsGrid.innerHTML = optionsHtml;
+    finalOptionsGrid.classList.add('invisible');
+    const finalControlsBar = document.getElementById('final-controls-bar');
+    finalControlsBar.classList.add('invisible');
 
     document.getElementById('btn-final-next').classList.add('hidden');
     document.getElementById('btn-final-reveal').disabled = true;
@@ -1055,7 +1062,8 @@ function loadFinalQuestion() {
     document.getElementById('btn-final-wrong').disabled = true;
 
     startQuestionReadingCountdown('final-timer-wrapper', 'final-timer-label', 'final-timer-text', 'final-timer-bar', () => {
-        finalOptionsGrid.innerHTML = optionsHtml;
+        finalOptionsGrid.classList.remove('invisible');
+        finalControlsBar.classList.remove('invisible');
         document.getElementById('final-question-reading-status').classList.add('hidden');
         gameState.finalQuestionReady = true;
         document.getElementById('btn-final-reveal').disabled = false;
