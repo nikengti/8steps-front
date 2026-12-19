@@ -88,6 +88,7 @@ const SFX = {
 2. BANCO DESDE MONGODB Y ESTADO GLOBAL
    ========================================================================== */
 const POINTS_PER_CORRECT = 5;
+const QUESTION_READING_SECONDS = 10;
 
 let STEP_CATEGORIES = {};
 let mcBank = [];
@@ -108,6 +109,7 @@ let gameState = {
     turnIndex: 0,
     currentQuestion: null,
     questionAnswered: false,
+    questionReady: false,
     tieCandidates: [],
     tieSpotsAvailable: 1,
     autoPromotedIds: [],
@@ -117,7 +119,9 @@ let gameState = {
     finalRoundNum: 1,
     finalTurnPlayerIdx: 0,
     finalQuestionAnswered: false,
+    finalQuestionReady: false,
     timerInterval: null,
+    questionRevealInterval: null,
     timeLeft: 0
 };
 
@@ -303,6 +307,7 @@ function startGame() {
         turnIndex: 0,
         currentQuestion: null,
         questionAnswered: false,
+        questionReady: false,
         tieCandidates: [],
         tieSpotsAvailable: 1,
         autoPromotedIds: [],
@@ -312,7 +317,9 @@ function startGame() {
         finalRoundNum: 1,
         finalTurnPlayerIdx: 0,
         finalQuestionAnswered: false,
+        finalQuestionReady: false,
         timerInterval: null,
+        questionRevealInterval: null,
         timeLeft: 0
     };
 
@@ -460,6 +467,7 @@ function getNextMCQuestion(preferredCategory) {
 function loadCurrentTurnQuestion() {
     clearTimer();
     gameState.questionAnswered = false;
+    gameState.questionReady = false;
 
     const currentPlayerId = gameState.turnQueue[gameState.turnIndex];
     const player = gameState.players.find(p => p.id === currentPlayerId);
@@ -483,7 +491,7 @@ function loadCurrentTurnQuestion() {
     const optionsGrid = document.getElementById('options-grid');
     const letters = ['A', 'B', 'C', 'D'];
 
-    optionsGrid.innerHTML = gameState.currentQuestion.shuffledOpts.map((optText, idx) => `
+    const optionsHtml = gameState.currentQuestion.shuffledOpts.map((optText, idx) => `
         <button id="opt-btn-${idx}" onclick="selectOption(${idx})"
             class="option-btn text-left p-4 rounded-xl bg-slate-950/90 hover:bg-indigo-950/80 border border-slate-700 hover:border-cyan-400 transition flex items-center gap-3 group active:scale-[0.99]">
             <span class="w-8 h-8 rounded-lg bg-slate-800 group-hover:bg-cyan-400 group-hover:text-slate-950 font-orbitron font-bold text-sm flex items-center justify-center text-cyan-300 transition flex-shrink-0">
@@ -492,21 +500,32 @@ function loadCurrentTurnQuestion() {
             <span class="font-semibold text-sm sm:text-base text-slate-100">${escapeHtml(optText)}</span>
         </button>
     `).join('');
+    optionsGrid.innerHTML = '';
+    document.getElementById('question-reading-status').classList.remove('hidden');
 
     document.getElementById('btn-next-turn').classList.add('hidden');
-    document.getElementById('btn-reveal-answer').disabled = false;
-    document.getElementById('btn-manual-correct').disabled = false;
-    document.getElementById('btn-manual-wrong').disabled = false;
+    document.getElementById('btn-reveal-answer').disabled = true;
+    document.getElementById('btn-manual-correct').disabled = true;
+    document.getElementById('btn-manual-wrong').disabled = true;
 
-    if (gameState.timerSeconds > 0) {
-        document.getElementById('timer-wrapper').classList.remove('hidden');
-        startTimer(gameState.timerSeconds, 'timer-bar', 'timer-text', () => {
-            showToast('¡Se acabó el tiempo!', 'warning');
-            revealCurrentAnswer();
-        });
-    } else {
-        document.getElementById('timer-wrapper').classList.add('hidden');
-    }
+    startQuestionReadingCountdown('timer-wrapper', 'timer-label', 'timer-text', 'timer-bar', () => {
+        optionsGrid.innerHTML = optionsHtml;
+        document.getElementById('question-reading-status').classList.add('hidden');
+        gameState.questionReady = true;
+        document.getElementById('btn-reveal-answer').disabled = false;
+        document.getElementById('btn-manual-correct').disabled = false;
+        document.getElementById('btn-manual-wrong').disabled = false;
+
+        if (gameState.timerSeconds > 0) {
+            document.getElementById('timer-label').textContent = 'Tiempo restante';
+            startTimer(gameState.timerSeconds, 'timer-bar', 'timer-text', () => {
+                showToast('¡Se acabó el tiempo!', 'warning');
+                revealCurrentAnswer();
+            });
+        } else {
+            document.getElementById('timer-wrapper').classList.add('hidden');
+        }
+    });
 }
 
 function skipQuestion() {
@@ -516,7 +535,7 @@ function skipQuestion() {
 }
 
 function selectOption(idx) {
-    if (gameState.questionAnswered) return;
+    if (gameState.questionAnswered || !gameState.questionReady) return;
     if (gameState.mode === 'host') {
         document.querySelectorAll('.option-btn').forEach(b => b.classList.remove('ring-2', 'ring-amber-400'));
         document.getElementById(`opt-btn-${idx}`).classList.add('ring-2', 'ring-amber-400');
@@ -528,6 +547,7 @@ function selectOption(idx) {
 }
 
 function revealCurrentAnswer() {
+    if (!gameState.questionReady) return;
     highlightOptionsResult(-1);
 }
 
@@ -548,7 +568,7 @@ function highlightOptionsResult(selectedIndex) {
 }
 
 function handleAnswer(isCorrect) {
-    if (gameState.questionAnswered) return;
+    if (gameState.questionAnswered || !gameState.questionReady) return;
     gameState.questionAnswered = true;
     clearTimer();
 
@@ -997,6 +1017,7 @@ function renderFinalBoard() {
 function loadFinalQuestion() {
     clearTimer();
     gameState.finalQuestionAnswered = false;
+    gameState.finalQuestionReady = false;
 
     const currentPlayer = gameState.finalists[gameState.finalTurnPlayerIdx];
     const categories = Object.entries(STEP_CATEGORIES)
@@ -1013,9 +1034,11 @@ function loadFinalQuestion() {
         `${isSuddenDeath ? 'MUERTE SÚBITA · ' : `RONDA ${gameState.finalRoundNum}/5 · `}TURNO DE ${currentPlayer.name.toUpperCase()}`;
     document.getElementById('final-cat-label').textContent = `Categoría: ${gameState.currentQuestion.cat}`;
     document.getElementById('final-question-text').textContent = gameState.currentQuestion.q;
+    document.getElementById('final-question-reading-status').classList.remove('hidden');
 
     const letters = ['A', 'B', 'C', 'D'];
-    document.getElementById('final-options-grid').innerHTML = gameState.currentQuestion.shuffledOpts.map((opt, idx) => `
+    const finalOptionsGrid = document.getElementById('final-options-grid');
+    const optionsHtml = gameState.currentQuestion.shuffledOpts.map((opt, idx) => `
         <button id="final-opt-${idx}" onclick="selectFinalOption(${idx})"
             class="final-opt-btn text-left p-3.5 rounded-xl bg-slate-900 hover:bg-amber-950/40 border border-slate-700 hover:border-amber-400 transition flex items-center gap-3">
             <span class="w-8 h-8 rounded-lg bg-slate-800 text-amber-300 font-orbitron font-bold text-sm flex items-center justify-center flex-shrink-0">
@@ -1024,24 +1047,35 @@ function loadFinalQuestion() {
             <span class="font-semibold text-sm sm:text-base text-white">${escapeHtml(opt)}</span>
         </button>
     `).join('');
+    finalOptionsGrid.innerHTML = '';
 
     document.getElementById('btn-final-next').classList.add('hidden');
-    document.getElementById('btn-final-correct').disabled = false;
-    document.getElementById('btn-final-wrong').disabled = false;
+    document.getElementById('btn-final-reveal').disabled = true;
+    document.getElementById('btn-final-correct').disabled = true;
+    document.getElementById('btn-final-wrong').disabled = true;
 
-    if (gameState.timerSeconds > 0) {
-        document.getElementById('final-timer-wrapper').classList.remove('hidden');
-        startTimer(gameState.timerSeconds, 'final-timer-bar', 'final-timer-text', () => {
-            showToast('¡Tiempo agotado en la Final!', 'warning');
-            revealFinalAnswer();
-        });
-    } else {
-        document.getElementById('final-timer-wrapper').classList.add('hidden');
-    }
+    startQuestionReadingCountdown('final-timer-wrapper', 'final-timer-label', 'final-timer-text', 'final-timer-bar', () => {
+        finalOptionsGrid.innerHTML = optionsHtml;
+        document.getElementById('final-question-reading-status').classList.add('hidden');
+        gameState.finalQuestionReady = true;
+        document.getElementById('btn-final-reveal').disabled = false;
+        document.getElementById('btn-final-correct').disabled = false;
+        document.getElementById('btn-final-wrong').disabled = false;
+
+        if (gameState.timerSeconds > 0) {
+            document.getElementById('final-timer-label').textContent = 'Tiempo';
+            startTimer(gameState.timerSeconds, 'final-timer-bar', 'final-timer-text', () => {
+                showToast('¡Tiempo agotado en la Final!', 'warning');
+                revealFinalAnswer();
+            });
+        } else {
+            document.getElementById('final-timer-wrapper').classList.add('hidden');
+        }
+    });
 }
 
 function selectFinalOption(idx) {
-    if (gameState.finalQuestionAnswered) return;
+    if (gameState.finalQuestionAnswered || !gameState.finalQuestionReady) return;
     if (gameState.mode === 'host') {
         document.querySelectorAll('.final-opt-btn').forEach(b => b.classList.remove('ring-2', 'ring-amber-400'));
         document.getElementById(`final-opt-${idx}`).classList.add('ring-2', 'ring-amber-400');
@@ -1053,6 +1087,7 @@ function selectFinalOption(idx) {
 }
 
 function revealFinalAnswer() {
+    if (!gameState.finalQuestionReady) return;
     highlightFinalOptions(-1);
 }
 
@@ -1072,7 +1107,7 @@ function highlightFinalOptions(selectedIndex) {
 }
 
 function handleFinalAnswer(isCorrect) {
-    if (gameState.finalQuestionAnswered) return;
+    if (gameState.finalQuestionAnswered || !gameState.finalQuestionReady) return;
     gameState.finalQuestionAnswered = true;
     clearTimer();
 
@@ -1179,6 +1214,32 @@ function hideAllSubViews() {
     document.getElementById('view-final-duel').classList.add('hidden');
 }
 
+function startQuestionReadingCountdown(wrapperId, labelId, textId, barId, onComplete) {
+    clearTimer();
+
+    const wrapper = document.getElementById(wrapperId);
+    const label = document.getElementById(labelId);
+    const text = document.getElementById(textId);
+    const bar = document.getElementById(barId);
+    let secondsLeft = QUESTION_READING_SECONDS;
+
+    wrapper.classList.remove('hidden');
+    label.textContent = 'Lectura de consigna';
+    text.textContent = `${secondsLeft}s`;
+    bar.style.width = '100%';
+
+    gameState.questionRevealInterval = setInterval(() => {
+        secondsLeft -= 1;
+        text.textContent = `${secondsLeft}s`;
+        bar.style.width = `${(secondsLeft / QUESTION_READING_SECONDS) * 100}%`;
+
+        if (secondsLeft <= 0) {
+            clearTimer();
+            onComplete();
+        }
+    }, 1000);
+}
+
 function startTimer(seconds, barId, textId, onTimeout) {
     clearTimer();
     gameState.timeLeft = seconds;
@@ -1213,6 +1274,10 @@ function clearTimer() {
     if (gameState.timerInterval) {
         clearInterval(gameState.timerInterval);
         gameState.timerInterval = null;
+    }
+    if (gameState.questionRevealInterval) {
+        clearInterval(gameState.questionRevealInterval);
+        gameState.questionRevealInterval = null;
     }
 }
 
