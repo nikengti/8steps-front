@@ -139,6 +139,8 @@ Si ambas tienen la misma cantidad de luces verdes después de las 5 rondas, comi
 
 ## 7. Temporizador y respuesta
 
+Al mostrarse cada consigna de opción múltiple, las opciones permanecen ocultas durante 10 segundos. Durante ese tiempo se muestra una cuenta regresiva de 10 a 0 y el temporizador de respuesta todavía no corre. Al terminar la lectura, se revelan las opciones y comienza el tiempo configurado para responder.
+
 ### Si existe temporizador y llega a cero
 
 - Se muestra la respuesta correcta.
