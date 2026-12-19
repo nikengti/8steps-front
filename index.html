@@ -250,10 +250,10 @@
                     </p>
 
                     <!-- Opciones Múltiples -->
-                    <div id="options-grid" class="grid grid-cols-1 sm:grid-cols-2 gap-3"></div>
+                    <div id="options-grid" class="invisible grid grid-cols-1 sm:grid-cols-2 gap-3"></div>
 
                     <!-- Controles de Presentador Oral -->
-                    <div id="host-controls-bar" class="pt-2 flex flex-wrap items-center justify-between gap-3 border-t border-slate-800/80">
+                    <div id="host-controls-bar" class="invisible pt-2 flex flex-wrap items-center justify-between gap-3 border-t border-slate-800/80">
                         <div class="flex flex-wrap gap-2">
                             <button id="btn-reveal-answer" onclick="revealCurrentAnswer()" class="px-4 py-2.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-amber-300 border border-amber-500/40 text-sm font-bold transition flex items-center gap-2">
                                 <i class="fa-solid fa-eye"></i> Revelar Respuesta
@@ -427,9 +427,9 @@
                             El presentador está leyendo la consigna
                         </p>
 
-                        <div id="final-options-grid" class="grid grid-cols-1 sm:grid-cols-2 gap-3"></div>
+                        <div id="final-options-grid" class="invisible grid grid-cols-1 sm:grid-cols-2 gap-3"></div>
 
-                        <div class="pt-2 flex flex-wrap items-center justify-between gap-2 border-t border-slate-800">
+                        <div id="final-controls-bar" class="invisible pt-2 flex flex-wrap items-center justify-between gap-2 border-t border-slate-800">
                             <div class="flex flex-wrap gap-2">
                                 <button id="btn-final-reveal" onclick="revealFinalAnswer()" class="px-3.5 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-amber-300 border border-amber-500/40 text-xs sm:text-sm font-bold">
                                     <i class="fa-solid fa-eye mr-1"></i> Revelar
